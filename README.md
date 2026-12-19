@@ -1,12 +1,214 @@
 # pqc-inventory
 
-A cryptographic inventory and post-quantum readiness scanner, written in Go. **Early build: the CLI skeleton works, the scanners don't yet.**
+A command-line scanner that finds where a system uses RSA, elliptic curves and Diffie-Hellman, and ranks what to replace first before quantum computers can break them. Written in Go, shipped as one static binary.
 
-It finds RSA, ECC and Diffie-Hellman in code, files and TLS and SSH endpoints, ranks each finding by how long the data it protects must stay secret, and writes a CycloneDX 1.6 CBOM, an HTML report and a CI exit code.
+Most inventories stop at "RSA found". This one ranks each finding by **how long the thing it protects has to stay safe**, so a public API holding seven-year records comes out far ahead of an internal metrics feed using the same algorithm.
 
-- Design: [docs/design.md](docs/design.md)
-- Decisions: [docs/adr/](docs/adr/)
-- Open questions: [docs/rfc.md](docs/rfc.md)
-- Build plan: [PLAN.md](PLAN.md)
-- Background research: [docs/research/](docs/research/)
-- Write-up: https://hirefrank.vercel.app/solutions/pqc-inventory
+## Status
+
+Early development. **Scans don't find anything yet:** the collectors are stubs, and `scan` exits with code 2 and says so rather than reporting a clean result.
+
+| Part | State |
+|---|---|
+| CLI, data model, concurrent scan runner | Done |
+| Classifier: algorithms, OIDs, broken-today flags, advice | Done |
+| Scoring and `context.yaml` | Done |
+| File collector: certificates, keys, keystores | Next |
+| Code and dependency collectors | Planned |
+| TLS and SSH collectors | Planned |
+| CycloneDX 1.6 CBOM, HTML and CSV reports | Planned |
+
+## Build
+
+Needs Go 1.24 or later.
+
+```bash
+make build                    # writes bin/pqc-inventory
+./bin/pqc-inventory version
+./bin/pqc-inventory scan --help
+```
+
+## Usage
+
+The interface is settled, though the collectors behind it aren't built yet:
+
+```bash
+pqc-inventory scan \
+  --code ./services \
+  --files /etc/ssl --files /etc/nginx \
+  --tls @endpoints.txt \
+  --ssh @hosts.txt \
+  --context context.yaml \
+  --fail-on high
+```
+
+| Flag | Meaning | Default |
+|---|---|---|
+| `--code` | Source path to scan for crypto calls and libraries | |
+| `--files` | Path to scan for certificates, keys and keystores | |
+| `--tls`, `--ssh` | `host[:port]`, or `@file` with one per line | |
+| `--context` | YAML file with owners, shelf life and exposure | |
+| `--rules` | Directory of code rules that override the built-in ones | |
+| `--out` | Directory for reports | `pqc-report` |
+| `--format` | Reports to write: `cbom`, `html`, `csv` | all |
+| `--fail-on` | Exit 1 at or above `critical`, `high`, `medium` or `low` | off |
+| `--concurrency` | Most network probes in flight at once | 16 |
+| `--rate` | Most new network probes per second | 20 |
+| `--timeout` | Time limit for each network probe | 5s |
+
+Repeat `--code`, `--files`, `--tls` or `--ssh` to give several targets.
+
+**Exit codes:** `0` done, `1` a finding reached `--fail-on`, `2` the scan failed or was incomplete. CI can tell "found something" from "didn't work".
+
+## How it works
+
+```mermaid
+flowchart LR
+  T[Targets] --> C[Collectors<br/>code, deps, files, TLS, SSH]
+  C --> K[Classify<br/>what is it, what breaks it]
+  K --> S[Score<br/>how urgent is it here]
+  X[context.yaml] --> S
+  S --> O[Reports and exit code]
+```
+
+### Findings
+
+A finding is one cryptographic fact at one location. A TLS endpoint gives several: its key exchange, its certificate and each cipher, each with its own status and score. IDs are derived from what was found and where, so they stay the same between runs.
+
+Collectors run concurrently. If one target fails, the other results are kept and the scan is reported as incomplete.
+
+### Classification
+
+Names are matched without case or punctuation, and OIDs are read straight from DER. `RS256`, `SHA256withRSA` and `1.2.840.113549.1.1.11` are the same entry, and ML-DSA, SLH-DSA and ML-KEM are recognised even where `crypto/x509` can't parse the key. Unrecognised names are kept and reported as `unknown`.
+
+| Status | Meaning | Examples |
+|---|---|---|
+| `vulnerable` | Broken by Shor's algorithm | RSA, ECDSA, ECDH, Ed25519, X25519, DH, DSA |
+| `weakened` | Reduced strength, fixed by a larger size | AES-128, SHA-224, SHA-1 outside signatures |
+| `resistant` | Classical, and stays strong | AES-256, ChaCha20, SHA-256, SHA-3, HMAC-SHA-256 |
+| `pq-safe` | Post-quantum or hybrid | ML-KEM, ML-DSA, SLH-DSA, X25519MLKEM768 |
+| `unknown` | Can't be judged from what was seen | AES with no key size |
+
+Some things are already exploitable without a quantum computer, and are `critical` whatever their score:
+
+- MD5, and SHA-1 in signatures
+- DES, 3DES and RC4
+- RSA, DSA or DH keys under 2048 bits
+- SSL, TLS 1.0, TLS 1.1 and SSH 1
+- Unencrypted private keys in a repository or readable by everyone, except under `testdata/`
+
+### Scoring
+
+The score is Mosca's inequality turned into a number:
+
+```text
+urgency = min(1, (years it must stay safe + years to migrate) / years to a quantum computer)
+score   = 100 × weight × urgency × exposure
+
+weight   = 1.0 vulnerable | 0.3 weakened
+exposure = 1.0 internet   | 0.7 partner  | 0.4 internal
+```
+
+Encryption and key exchange are judged by how long the data must stay **secret**, because traffic recorded today can be decrypted later. Signatures are judged by how long they're **trusted**. A key that could do either uses the longer.
+
+| Score | Level |
+|---|---|
+| 60 and up | `high` |
+| 30 to 59 | `medium` |
+| Under 30 | `low` |
+
+`weakened` findings never go above `low`, `resistant` and `pq-safe` ones are `info`, and findings in test code drop one level.
+
+Two systems using the same kind of key exchange:
+
+| System | Secret for | Migration | Exposure | Score |
+|---|---|---|---|---|
+| Payments API | 7 years | 3 years | internet | **100, high** |
+| Internal metrics | 1 year | 3 years | internal | **16, low** |
+
+## Context file
+
+The context file supplies what a scanner can't see. The first matching system wins.
+
+```yaml
+systems:
+  - match: { host: "payments-api.*" }
+    owner: team-payments
+    data_shelf_life_years: 7
+    exposure: internet
+
+  - match: { path: "pki/root-ca/**" }
+    owner: team-security
+    trust_lifetime_years: 20
+    exposure: internal
+    minimum_level: high
+
+defaults:
+  migration_years: 3
+  years_to_crqc: 10      # a planning assumption, not a prediction
+```
+
+| Key | Where | Meaning | Built-in value |
+|---|---|---|---|
+| `match.host` | system | Host glob for TLS and SSH; `*` matches anything, and the port is optional | |
+| `match.path` | system | Path glob for code and files; `*` stays in one folder, `**` crosses them | |
+| `owner` | system | Who fixes it | |
+| `minimum_level` | system | Lowest level for `vulnerable` findings: `low`, `medium` or `high` | |
+| `data_shelf_life_years` | both | How long data must stay secret | 5 |
+| `trust_lifetime_years` | both | How long signatures are relied on | 5 |
+| `exposure` | both | `internet`, `partner` or `internal` | `partner` |
+| `migration_years` | defaults | How long a fix takes | 3 |
+| `years_to_crqc` | defaults | Years until a quantum computer can break RSA | 10 |
+
+Built-in values are marked as assumed. Misspelt keys stop the scan, and a system that matches nothing gives a warning. Paths match as they appear in findings, so run the scan from the folder the patterns are written for.
+
+## Safety rules
+
+The output is a map of a system's weak points, so every collector has to follow these:
+
+- **No private key material in output, logs or errors.** Keys are identified by the SHA-256 fingerprint of their public key.
+- **Only listed targets are probed**, with rate and concurrency limits that can't be turned off.
+- **Read-only.** Probes never authenticate.
+- **No other network calls.** No telemetry and no update checks.
+
+## Development
+
+```bash
+make test            # go test -race ./...
+make lint            # go vet and golangci-lint v2
+make -j3 check       # lint, tests, and cross-builds for Linux, macOS and Windows
+```
+
+```text
+cmd/pqc-inventory/    CLI
+internal/model/       findings, algorithms, risk levels
+internal/classify/    algorithm table, OID parsing, flags, advice
+internal/score/       context file, matching, scoring
+internal/scanner/     collector interface, runner, one package per collector
+```
+
+A collector implements one interface:
+
+```go
+type Scanner interface {
+    Name() string
+    Scan(ctx context.Context, target model.Target) ([]model.Finding, error)
+}
+```
+
+The build must work with `CGO_ENABLED=0`, so cgo dependencies aren't accepted.
+
+### Design decisions
+
+Code comments refer to these by number.
+
+| ADR | Decision |
+|---|---|
+| 0001 | One static Go binary, no cgo |
+| 0002 | Output is a CycloneDX 1.6 CBOM, not a custom format |
+| 0003 | Record public-key fingerprints, never key material |
+| 0004 | Rank by how long something must stay safe, not by algorithm alone |
+| 0005 | Test TLS groups one at a time with a HelloRetryRequest; read SSH's KEXINIT and disconnect |
+| 0006 | One finding per cryptographic fact |
+| 0007 | Cap `weakened` at `low`, allow a minimum level per system, group public trust stores |
+| 0008 | Undescribed systems score `medium`, and assumed values are listed |

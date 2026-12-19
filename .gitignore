@@ -8,3 +8,9 @@ coverage.*
 .idea/
 .vscode/
 pqc-report/
+
+# Internal design and planning notes, kept locally only
+/docs/
+/PLAN.md
+/CLAUDE.md
+/KICKOFF.md

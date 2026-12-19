@@ -11,7 +11,7 @@ import (
 	"github.com/FrankMwangi8118/pqc-inventory/internal/model"
 )
 
-// The context file from docs/design.md, unchanged.
+// The context file from the design, unchanged.
 const designContext = `
 systems:
   - match: { host: "payments-api.*" }
