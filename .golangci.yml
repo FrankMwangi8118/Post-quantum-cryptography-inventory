@@ -9,6 +9,11 @@ linters:
     - noctx
     - revive
     - unconvert
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [gosec]
+        text: G304 # tests read their own fixtures
 formatters:
   enable:
     - gofmt

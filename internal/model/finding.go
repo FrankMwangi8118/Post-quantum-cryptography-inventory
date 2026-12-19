@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"slices"
 	"strconv"
+	"time"
 )
 
 // Algorithm identifies an algorithm and its parameters.
@@ -22,6 +23,33 @@ type Algorithm struct {
 	// for none.
 	ClassicalBits int `json:"classicalBits,omitempty"`
 	NISTLevel     int `json:"nistLevel"`
+}
+
+// String names the algorithm the way people write it, e.g. "RSA-2048",
+// "ECDSA P-256 with SHA-256".
+func (a Algorithm) String() string {
+	s := a.Name
+	if a.ParameterSet != "" {
+		s += "-" + a.ParameterSet
+	}
+	if a.Curve != "" {
+		s += " " + a.Curve
+	}
+	if a.Digest != "" && a.Digest != a.ParameterSet {
+		s += " with " + a.Digest
+	}
+	return s
+}
+
+// Certificate is what a certificate says about itself.
+type Certificate struct {
+	Subject            string    `json:"subject"`
+	Issuer             string    `json:"issuer"`
+	NotBefore          time.Time `json:"notBefore"`
+	NotAfter           time.Time `json:"notAfter"`
+	SignatureAlgorithm string    `json:"signatureAlgorithm"`
+	SelfSigned         bool      `json:"selfSigned"`
+	CA                 bool      `json:"ca"`
 }
 
 // Protocol is a protocol version a server accepts, e.g. TLS 1.0.
@@ -63,6 +91,12 @@ type Finding struct {
 	Protocol *Protocol `json:"protocol,omitempty"`
 	// PrivateKey is set when the finding is a private key.
 	PrivateKey *PrivateKey `json:"privateKey,omitempty"`
+
+	// Certificate is set when the finding is about a certificate.
+	Certificate *Certificate `json:"certificate,omitempty"`
+	// PublicRoots is set when the finding stands for a trust store's root
+	// certificates, and says how many (ADR 0007).
+	PublicRoots int `json:"publicRoots,omitempty"`
 
 	// Detail says what was seen, e.g. a rule ID or a certificate subject.
 	// Never put file contents here.

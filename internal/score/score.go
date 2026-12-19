@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"strings"
+	"time"
 
 	"github.com/FrankMwangi8118/pqc-inventory/internal/model"
 )
@@ -11,12 +12,14 @@ import (
 const (
 	weightVulnerable = 1.0
 	weightWeakened   = 0.3
+
+	hoursPerYear = 365.25 * 24
 )
 
 // Apply scores classified findings and returns them in the same order, along
 // with a label for every system in the context file that matched nothing. The
-// first matching system wins.
-func (c *Context) Apply(findings []model.Finding) (scored []model.Finding, unmatched []string) {
+// first matching system wins. now decides how long certificates have left.
+func (c *Context) Apply(findings []model.Finding, now time.Time) (scored []model.Finding, unmatched []string) {
 	used := make([]bool, len(c.systems))
 	scored = make([]model.Finding, len(findings))
 	for i, f := range findings {
@@ -27,7 +30,7 @@ func (c *Context) Apply(findings []model.Finding) (scored []model.Finding, unmat
 				break
 			}
 		}
-		scored[i] = c.score(f, sys)
+		scored[i] = c.score(f, sys, now)
 	}
 	for j := range c.systems {
 		if !used[j] {
@@ -37,7 +40,7 @@ func (c *Context) Apply(findings []model.Finding) (scored []model.Finding, unmat
 	return scored, unmatched
 }
 
-func (c *Context) score(f model.Finding, sys system) model.Finding {
+func (c *Context) score(f model.Finding, sys system, now time.Time) model.Finding {
 	f.Owner = sys.Owner
 	var reasons []string
 
@@ -48,12 +51,23 @@ func (c *Context) score(f model.Finding, sys system) model.Finding {
 		reasons = append(reasons, "broken today: "+strings.Join(f.ClassicalFlags, ", "))
 	case weight > 0:
 		var sum string
-		f.Score, sum, f.Assumed = c.formula(f.Usage, sys.profile, weight)
+		profile := sys.profile
+		if profile.TrustLifetime == nil && f.Certificate != nil {
+			// A certificate says itself how long it will be trusted.
+			left := max(0, f.Certificate.NotAfter.Sub(now).Hours()/hoursPerYear)
+			left = math.Round(left*10) / 10
+			profile.TrustLifetime = &left
+		}
+		f.Score, sum, f.Assumed = c.formula(f.Usage, profile, weight)
 		f.Risk = level(f.Score)
 		reasons = append(reasons, sum)
 		if weight == weightWeakened && f.Risk > model.RiskLow {
 			f.Risk = model.RiskLow
 			reasons = append(reasons, "weakened is capped at low")
+		}
+		if f.PublicRoots > 0 && f.Risk > model.RiskLow {
+			f.Risk = model.RiskLow
+			reasons = append(reasons, "public roots are capped at low: system updates replace them")
 		}
 		if weight == weightVulnerable && f.Risk < sys.minimum {
 			f.Risk = sys.minimum

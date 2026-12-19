@@ -6,21 +6,22 @@ Most inventories stop at "RSA found". This one ranks each finding by **how long 
 
 ## Status
 
-Early development. **Scans don't find anything yet:** the collectors are stubs, and `scan` exits with code 2 and says so rather than reporting a clean result.
+Early development. **`--files` works.** `--code`, `--tls` and `--ssh` aren't built yet: using them exits with code 2 and says so, rather than reporting a clean result.
 
 | Part | State |
 |---|---|
 | CLI, data model, concurrent scan runner | Done |
 | Classifier: algorithms, OIDs, broken-today flags, advice | Done |
 | Scoring and `context.yaml` | Done |
-| File collector: certificates, keys, keystores | Next |
-| Code and dependency collectors | Planned |
+| File collector: certificates, keys, keystores | Done |
+| Terminal table | Done |
+| Code and dependency collectors | Next |
 | TLS and SSH collectors | Planned |
 | CycloneDX 1.6 CBOM, HTML and CSV reports | Planned |
 
 ## Build
 
-Needs Go 1.24 or later.
+Needs Go 1.26 or later.
 
 ```bash
 make build                    # writes bin/pqc-inventory
@@ -30,7 +31,13 @@ make build                    # writes bin/pqc-inventory
 
 ## Usage
 
-The interface is settled, though the collectors behind it aren't built yet:
+Try it on the test fixtures, or on any folder:
+
+```bash
+./bin/pqc-inventory scan --files testdata/certs
+```
+
+The full interface, including the parts still to come:
 
 ```bash
 pqc-inventory scan \
@@ -77,6 +84,20 @@ A finding is one cryptographic fact at one location. A TLS endpoint gives severa
 
 Collectors run concurrently. If one target fails, the other results are kept and the scan is reported as incomplete.
 
+### File collector
+
+Files are recognised by content, not by name:
+
+- **PEM and DER:** certificates, certificate requests, public and private keys, DH parameters. PEM is also found indented in YAML and escaped in JSON.
+- **SSH:** private keys, `.pub`, `authorized_keys` and `known_hosts`.
+- **Keystores:** PKCS#12 is opened only if it has no password. Java keystores are noted, not opened.
+
+The same key has the same fingerprint wherever it's found, including inside an SSH key or a keystore. A private key counts as exposed if it's inside a Git working tree, or if its permissions and every folder above it let everyone read it.
+
+Public root certificates are counted per algorithm instead of listed, and never go above `low` unless broken today. They're recognised by the usual Linux folders, or by a file holding 20 or more CA certificates. A company root added to one of those is counted with the rest.
+
+Not scanned: files over 10 MB, and `.git`, `.hg`, `.svn`, `node_modules` and `vendor` folders unless named as the target. Links to folders aren't followed.
+
 ### Classification
 
 Names are matched without case or punctuation, and OIDs are read straight from DER. `RS256`, `SHA256withRSA` and `1.2.840.113549.1.1.11` are the same entry, and ML-DSA, SLH-DSA and ML-KEM are recognised even where `crypto/x509` can't parse the key. Unrecognised names are kept and reported as `unknown`.
@@ -109,7 +130,7 @@ weight   = 1.0 vulnerable | 0.3 weakened
 exposure = 1.0 internet   | 0.7 partner  | 0.4 internal
 ```
 
-Encryption and key exchange are judged by how long the data must stay **secret**, because traffic recorded today can be decrypted later. Signatures are judged by how long they're **trusted**. A key that could do either uses the longer.
+Encryption and key exchange are judged by how long the data must stay **secret**, because traffic recorded today can be decrypted later. Signatures are judged by how long they're **trusted**. A key that could do either uses the longer. Certificates are trusted until they expire, unless the context file says otherwise.
 
 | Score | Level |
 |---|---|
@@ -184,7 +205,9 @@ cmd/pqc-inventory/    CLI
 internal/model/       findings, algorithms, risk levels
 internal/classify/    algorithm table, OID parsing, flags, advice
 internal/score/       context file, matching, scoring
+internal/report/      terminal table
 internal/scanner/     collector interface, runner, one package per collector
+testdata/certs/       throwaway keys and certificates, made by go generate
 ```
 
 A collector implements one interface:

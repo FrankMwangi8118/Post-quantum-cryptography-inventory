@@ -12,6 +12,7 @@ import (
 
 	"github.com/FrankMwangi8118/pqc-inventory/internal/classify"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/model"
+	"github.com/FrankMwangi8118/pqc-inventory/internal/report"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner/code"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner/deps"
@@ -68,7 +69,10 @@ Exit codes: 0 done, 1 a finding reached --fail-on, 2 the scan failed or was inco
 				return err
 			}
 			findings, scanErr := scanner.Run(cmd.Context(), o.jobs())
-			findings, unmatched := assess(findings, sc)
+			findings, unmatched := assess(findings, sc, time.Now())
+			if err := report.Table(cmd.OutOrStdout(), findings); err != nil {
+				return err
+			}
 			if err := printSummary(cmd.OutOrStdout(), findings, sc); err != nil {
 				return err
 			}
@@ -165,12 +169,12 @@ func loadContext(path string) (*score.Context, error) {
 
 // assess classifies and scores what the collectors found. It also returns the
 // context entries that matched nothing, which usually means a wrong pattern.
-func assess(findings []model.Finding, sc *score.Context) ([]model.Finding, []string) {
+func assess(findings []model.Finding, sc *score.Context, now time.Time) ([]model.Finding, []string) {
 	classified := make([]model.Finding, len(findings))
 	for i, f := range findings {
 		classified[i] = classify.Classify(f)
 	}
-	return sc.Apply(classified)
+	return sc.Apply(classified, now)
 }
 
 func printSummary(w io.Writer, findings []model.Finding, sc *score.Context) error {

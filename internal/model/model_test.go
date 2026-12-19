@@ -52,6 +52,18 @@ func TestParseThreshold(t *testing.T) {
 	}
 }
 
+func TestAlgorithmString(t *testing.T) {
+	for want, a := range map[string]Algorithm{
+		"RSA-2048":                 {Name: "RSA", ParameterSet: "2048"},
+		"ECDSA P-256 with SHA-256": {Name: "ECDSA", Curve: "P-256", Digest: "SHA-256"},
+		"HMAC-SHA-1":               {Name: "HMAC", ParameterSet: "SHA-1", Digest: "SHA-1"},
+	} {
+		if got := a.String(); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+}
+
 func TestStableID(t *testing.T) {
 	base := Finding{
 		Source:    SourceFiles,

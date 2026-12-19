@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/FrankMwangi8118/pqc-inventory/internal/classify"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/model"
@@ -27,6 +28,8 @@ defaults:
   years_to_crqc: 10               # planning assumption, not a prediction
 `
 
+var testNow = time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)
+
 func parse(t *testing.T, yaml string) *Context {
 	t.Helper()
 	c, err := Parse([]byte(yaml))
@@ -46,7 +49,7 @@ func finding(t *testing.T, name string, source model.Source, asset string) model
 }
 
 func apply(c *Context, f model.Finding) model.Finding {
-	scored, _ := c.Apply([]model.Finding{f})
+	scored, _ := c.Apply([]model.Finding{f}, testNow)
 	return scored[0]
 }
 
@@ -126,6 +129,32 @@ systems:
 	}
 }
 
+func TestCertificateValidityIsTheTrustLifetime(t *testing.T) {
+	cert := finding(t, "ES256", model.SourceFiles, "a.pem")
+	cert.Certificate = &model.Certificate{NotAfter: testNow.AddDate(2, 0, 0)}
+	if got := apply(Default(), cert); got.Score != 35 || slices.Contains(got.Assumed, keyTrust) {
+		t.Errorf("2 years left: score %d, assumed %v, want 35 = (2+3)/10 x 0.7", got.Score, got.Assumed)
+	}
+	// The context file wins over the certificate.
+	c := parse(t, "systems: [{ match: { path: a.pem }, trust_lifetime_years: 20 }]")
+	if got := apply(c, cert); got.Score != 70 {
+		t.Errorf("with a 20-year override: score %d, want 70", got.Score)
+	}
+	cert.Certificate.NotAfter = testNow.AddDate(-5, 0, 0)
+	if got := apply(Default(), cert); got.Score != 21 {
+		t.Errorf("expired: score %d, want 21", got.Score)
+	}
+}
+
+func TestPublicRootsAreCapped(t *testing.T) {
+	roots := finding(t, "RSA-4096", model.SourceFiles, "ca.pem")
+	roots.PublicRoots = 80
+	c := parse(t, "defaults: { trust_lifetime_years: 20 }")
+	if got := apply(c, roots); got.Risk != model.RiskLow || got.Score != 70 {
+		t.Errorf("got %v %d", got.Risk, got.Score)
+	}
+}
+
 func TestLevelBoundaries(t *testing.T) {
 	for score, want := range map[int]model.Risk{
 		0: model.RiskLow, 29: model.RiskLow, 30: model.RiskMedium, 59: model.RiskMedium, 60: model.RiskHigh, 100: model.RiskHigh,
@@ -200,7 +229,7 @@ systems:
   - { owner: second, match: { path: "a/b/**" } }
   - { owner: third, match: { host: "nowhere" } }
 `)
-	got, unmatched := c.Apply([]model.Finding{{Source: model.SourceCode, Location: model.Location{Asset: "a/b/c"}}})
+	got, unmatched := c.Apply([]model.Finding{{Source: model.SourceCode, Location: model.Location{Asset: "a/b/c"}}}, testNow)
 	if got[0].Owner != "first" {
 		t.Errorf("owner %q", got[0].Owner)
 	}

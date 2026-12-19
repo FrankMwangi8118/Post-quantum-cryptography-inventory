@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/FrankMwangi8118/pqc-inventory/internal/classify"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/model"
@@ -123,7 +124,7 @@ func TestAssessAndSummary(t *testing.T) {
 	got, unmatched := assess([]model.Finding{
 		{Source: model.SourceTLS, Algorithm: rc4, Location: at},
 		{Source: model.SourceTLS, Algorithm: x25519, Location: at},
-	}, sc)
+	}, sc, time.Now())
 	if got[0].Risk != model.RiskCritical || got[1].Risk != model.RiskHigh || got[1].Owner != "web" {
 		t.Errorf("got %+v", got)
 	}
@@ -146,5 +147,22 @@ func TestBadContextFailsBeforeScanning(t *testing.T) {
 	_, err := run(t, "scan", "--code", ".", "--context", "no-such-file.yaml")
 	if err == nil || errors.Is(err, scanner.ErrNotImplemented) || !strings.Contains(err.Error(), "read context") {
 		t.Errorf("got %v", err)
+	}
+}
+
+func TestScanFilesEndToEnd(t *testing.T) {
+	code := exitOK
+	root := newRootCmd(&code)
+	var out bytes.Buffer
+	root.SetOut(&out)
+	root.SetArgs([]string{"scan", "--files", "../../testdata/certs", "--fail-on", "medium"})
+	if err := root.ExecuteContext(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if code != exitThreshold {
+		t.Errorf("exit code %d, want %d", code, exitThreshold)
+	}
+	if !strings.Contains(out.String(), "RSA-1024") || !strings.Contains(out.String(), "scored with:") {
+		t.Errorf("unexpected output:\n%s", out.String())
 	}
 }
