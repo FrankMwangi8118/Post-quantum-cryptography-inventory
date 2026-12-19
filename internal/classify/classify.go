@@ -31,6 +31,11 @@ func Identify(ref Ref) (model.Algorithm, bool) {
 		r = idx.byName[normalise(ref.Name)]
 	}
 	if r == nil {
+		if split, ok := splitName(ref); ok {
+			return Identify(split)
+		}
+	}
+	if r == nil {
 		name := ref.Name
 		if name == "" {
 			name = "unknown"
@@ -88,6 +93,55 @@ func Identify(ref Ref) (model.Algorithm, bool) {
 		}
 	}
 	return a, true
+}
+
+// splitName takes apart names that carry more than an algorithm: Java's
+// "AES/CBC/PKCS5Padding", sizes as in "RSA-2048", and curves as in
+// "ECDSA-P256" or a bare "P-256". What it returns always has a name from the
+// table, so Identify can't loop.
+func splitName(ref Ref) (Ref, bool) {
+	name := ref.Name
+
+	if parts := strings.Split(name, "/"); len(parts) == 3 { // algorithm/mode/padding
+		name = parts[0]
+		switch {
+		case strings.EqualFold(parts[1], "GCM"):
+			name += "-GCM"
+		case strings.HasPrefix(strings.ToUpper(parts[2]), "OAEP"):
+			name += "-OAEP"
+		}
+		if idx.byName[normalise(name)] != nil {
+			ref.Name = name
+			return ref, true
+		}
+	}
+
+	n := normalise(name)
+	if c := idx.curves[n]; c != nil {
+		ref.Name, ref.Curve = nameEC, c.name
+		return ref, true
+	}
+	for _, prefix := range []string{"ecdsa", "ecdhe", "ecdh", "ec"} {
+		rest, ok := strings.CutPrefix(n, prefix)
+		if c := idx.curves[rest]; ok && c != nil {
+			ref.Name, ref.Curve = prefix, c.name
+			return ref, true
+		}
+	}
+
+	base := strings.TrimRight(n, "0123456789")
+	size, err := strconv.Atoi(n[len(base):])
+	if r := idx.byName[base]; err == nil && r != nil && size >= 512 {
+		switch r.name {
+		case nameRSA, nameRSAPSS, nameDSA, nameDH:
+			ref.Name = base
+			if ref.Size == 0 {
+				ref.Size = size
+			}
+			return ref, true
+		}
+	}
+	return Ref{}, false
 }
 
 // modulusStrength is NIST SP 800-57 part 1, table 2, rounded down between rows.

@@ -3,12 +3,14 @@ package main
 import (
 	"errors"
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
 
+	"github.com/FrankMwangi8118/pqc-inventory/internal/classify"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/model"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner/code"
@@ -16,6 +18,7 @@ import (
 	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner/files"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner/ssh"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner/tls"
+	"github.com/FrankMwangi8118/pqc-inventory/internal/score"
 )
 
 var allFormats = []string{"cbom", "html", "csv"}
@@ -59,12 +62,21 @@ Exit codes: 0 done, 1 a finding reached --fail-on, 2 the scan failed or was inco
 			if err != nil {
 				return err
 			}
-			findings, err := scanner.Run(cmd.Context(), o.jobs())
-			if _, werr := fmt.Fprintf(cmd.OutOrStdout(), "%d findings\n", len(findings)); werr != nil {
-				return werr
-			}
+			// Read the context first: a typo in it should fail before a long scan.
+			sc, err := loadContext(o.contextFile)
 			if err != nil {
-				return fmt.Errorf("scan incomplete:\n%w", err)
+				return err
+			}
+			findings, scanErr := scanner.Run(cmd.Context(), o.jobs())
+			findings, unmatched := assess(findings, sc)
+			if err := printSummary(cmd.OutOrStdout(), findings, sc); err != nil {
+				return err
+			}
+			if scanErr != nil {
+				return fmt.Errorf("scan incomplete:\n%w", scanErr)
+			}
+			for _, system := range unmatched {
+				cmd.PrintErrf("warning: %s in %s matched nothing\n", system, o.contextFile)
 			}
 			if reached(findings, threshold) {
 				*exitCode = exitThreshold
@@ -142,6 +154,47 @@ func (o scanOptions) jobs() []scanner.Job {
 	add(tls.Scanner{}, o.tls)
 	add(ssh.Scanner{}, o.ssh)
 	return jobs
+}
+
+func loadContext(path string) (*score.Context, error) {
+	if path == "" {
+		return score.Default(), nil
+	}
+	return score.Load(path)
+}
+
+// assess classifies and scores what the collectors found. It also returns the
+// context entries that matched nothing, which usually means a wrong pattern.
+func assess(findings []model.Finding, sc *score.Context) ([]model.Finding, []string) {
+	classified := make([]model.Finding, len(findings))
+	for i, f := range findings {
+		classified[i] = classify.Classify(f)
+	}
+	return sc.Apply(classified)
+}
+
+func printSummary(w io.Writer, findings []model.Finding, sc *score.Context) error {
+	counts := map[model.Risk]int{}
+	for _, f := range findings {
+		counts[f.Risk]++
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "%d findings", len(findings))
+	for r := model.RiskCritical; r >= model.RiskInfo; r-- {
+		if counts[r] > 0 {
+			fmt.Fprintf(&b, ", %d %s", counts[r], r)
+		}
+	}
+	b.WriteString("\nscored with:\n")
+	for _, s := range sc.Settings() {
+		note := ""
+		if s.Assumed {
+			note = " (assumed)"
+		}
+		fmt.Fprintf(&b, "  %s: %s%s\n", s.Name, s.Value, note)
+	}
+	_, err := io.WriteString(w, b.String())
+	return err
 }
 
 func reached(findings []model.Finding, threshold model.Risk) bool {

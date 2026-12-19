@@ -90,6 +90,40 @@ func TestAlgorithms(t *testing.T) {
 	}
 }
 
+func TestCompoundNames(t *testing.T) {
+	tests := []struct{ in, name, param, curve string }{
+		{"AES/CBC/PKCS5Padding", "AES", "", ""},
+		{"AES/GCM/NoPadding", "AES-GCM", "", ""},
+		{"AES_256/GCM/NoPadding", "AES-GCM", "256", ""},
+		{"DESede/CBC/PKCS5Padding", "3DES", "", ""},
+		{"RSA/ECB/PKCS1Padding", "RSA", "", ""},
+		{"RSA/ECB/OAEPWithSHA-256AndMGF1Padding", "RSA", "OAEP", ""},
+		{"RSA-2048", "RSA", "2048", ""},
+		{"rsa4096", "RSA", "4096", ""},
+		{"ffdhe3072", "DH", "3072", ""},
+		{"ECDSA-P256", "ECDSA", "", "P-256"},
+		{"ECDH_P-384", "ECDH", "", "P-384"},
+		{"secp256r1", "EC", "", "P-256"},
+		{"SHA-512/256", "SHA-512/256", "", ""}, // two parts, not a Java transformation
+	}
+	for _, tt := range tests {
+		a, ok := Identify(Ref{Name: tt.in})
+		if !ok || a.Name != tt.name || a.ParameterSet != tt.param || a.Curve != tt.curve {
+			t.Errorf("%q identified as %+v, %v", tt.in, a, ok)
+		}
+	}
+	for _, in := range []string{"", "/", "//", "a/b/c", "2048", "RSA-7", "RSA99999999999999999999", "Foo-2048"} {
+		if a, ok := Identify(Ref{Name: in}); ok {
+			t.Errorf("%q should be unknown, got %+v", in, a)
+		}
+	}
+	// A small size in the name must still be flagged.
+	a, _ := Identify(Ref{Name: "RSA-1024"})
+	if f := Classify(model.Finding{Algorithm: a}); f.Risk != model.RiskCritical {
+		t.Errorf("RSA-1024 gave %+v", f)
+	}
+}
+
 func TestIdentifyByOID(t *testing.T) {
 	a, ok := Identify(Ref{OID: "1.2.840.113549.1.1.5", Name: "ignored"})
 	if !ok || a.Name != "RSA" || a.Digest != "SHA-1" {

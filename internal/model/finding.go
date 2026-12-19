@@ -82,6 +82,12 @@ type Finding struct {
 	Risk  Risk   `json:"risk"`
 	Score int    `json:"score"`
 	Owner string `json:"owner,omitempty"`
+	// RiskReason explains the level in a few words, so nobody has to redo the
+	// sum to argue with it.
+	RiskReason string `json:"riskReason,omitempty"`
+	// Assumed names the context values nobody supplied, where a built-in
+	// default was used instead.
+	Assumed []string `json:"assumed,omitempty"`
 }
 
 // StableID derives an ID from what was found and where. Classification and

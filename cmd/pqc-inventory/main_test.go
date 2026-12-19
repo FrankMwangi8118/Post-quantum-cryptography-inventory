@@ -7,8 +7,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/FrankMwangi8118/pqc-inventory/internal/classify"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/model"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner"
+	"github.com/FrankMwangi8118/pqc-inventory/internal/score"
 )
 
 func run(t *testing.T, args ...string) (string, error) {
@@ -106,5 +108,43 @@ func TestReached(t *testing.T) {
 		if got := reached(fs, threshold); got != want {
 			t.Errorf("reached(%v) = %v, want %v", threshold, got, want)
 		}
+	}
+}
+
+func TestAssessAndSummary(t *testing.T) {
+	sc, err := score.Parse([]byte("systems: [{ owner: web, match: { host: 'web.*' }, data_shelf_life_years: 7, exposure: internet }, { match: { host: gone } }]"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rc4, _ := classify.Identify(classify.Ref{Name: "RC4"})
+	x25519, _ := classify.Identify(classify.Ref{Name: "X25519"})
+	at := model.Location{Asset: "web.example.com:443"}
+
+	got, unmatched := assess([]model.Finding{
+		{Source: model.SourceTLS, Algorithm: rc4, Location: at},
+		{Source: model.SourceTLS, Algorithm: x25519, Location: at},
+	}, sc)
+	if got[0].Risk != model.RiskCritical || got[1].Risk != model.RiskHigh || got[1].Owner != "web" {
+		t.Errorf("got %+v", got)
+	}
+	if len(unmatched) != 1 {
+		t.Errorf("unmatched %v", unmatched)
+	}
+
+	var out bytes.Buffer
+	if err := printSummary(&out, got, sc); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"2 findings, 1 critical, 1 high\n", "years_to_crqc: 10 (assumed)"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("summary lacks %q:\n%s", want, out.String())
+		}
+	}
+}
+
+func TestBadContextFailsBeforeScanning(t *testing.T) {
+	_, err := run(t, "scan", "--code", ".", "--context", "no-such-file.yaml")
+	if err == nil || errors.Is(err, scanner.ErrNotImplemented) || !strings.Contains(err.Error(), "read context") {
+		t.Errorf("got %v", err)
 	}
 }
