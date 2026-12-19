@@ -14,7 +14,27 @@ type Algorithm struct {
 	Primitive    Primitive `json:"primitive"`
 	ParameterSet string    `json:"parameterSet,omitempty"` // key size or parameter set, e.g. "2048"
 	Curve        string    `json:"curve,omitempty"`
+	Digest       string    `json:"digest,omitempty"` // hash inside a signature or MAC, e.g. "SHA-256"
 	OID          string    `json:"oid,omitempty"`
+
+	// ClassicalBits is the security strength against ordinary computers, 0 if
+	// unknown. NISTLevel is the NIST post-quantum category from 1 to 5, or 0
+	// for none.
+	ClassicalBits int `json:"classicalBits,omitempty"`
+	NISTLevel     int `json:"nistLevel"`
+}
+
+// Protocol is a protocol version a server accepts, e.g. TLS 1.0.
+type Protocol struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
+}
+
+// PrivateKey describes how a private key is stored. It never holds the key.
+type PrivateKey struct {
+	Encrypted     bool `json:"encrypted"`
+	InRepository  bool `json:"inRepository"`
+	WorldReadable bool `json:"worldReadable"`
 }
 
 // Location is one place something was seen.
@@ -37,6 +57,12 @@ type Finding struct {
 	Usage     Usage     `json:"usage"`
 	Algorithm Algorithm `json:"algorithm"`
 	Location  Location  `json:"location"`
+
+	// Protocol is set on findings about a protocol version, which have no
+	// algorithm of their own.
+	Protocol *Protocol `json:"protocol,omitempty"`
+	// PrivateKey is set when the finding is a private key.
+	PrivateKey *PrivateKey `json:"privateKey,omitempty"`
 
 	// Detail says what was seen, e.g. a rule ID or a certificate subject.
 	// Never put file contents here.
@@ -61,11 +87,16 @@ type Finding struct {
 // StableID derives an ID from what was found and where. Classification and
 // scoring don't affect it, so an ID survives a change of context.yaml.
 func (f Finding) StableID() string {
+	var proto Protocol
+	if f.Protocol != nil {
+		proto = *f.Protocol
+	}
 	h := sha256.New()
 	for _, s := range []string{
 		string(f.Source), string(f.AssetType), string(f.Usage),
 		f.Algorithm.Name, string(f.Algorithm.Primitive), f.Algorithm.ParameterSet,
-		f.Algorithm.Curve, f.Algorithm.OID,
+		f.Algorithm.Curve, f.Algorithm.Digest, f.Algorithm.OID,
+		proto.Name, proto.Version,
 		f.Location.Asset, strconv.Itoa(f.Location.Line),
 		f.Detail, f.PublicKeySHA256,
 	} {

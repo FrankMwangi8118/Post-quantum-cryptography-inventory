@@ -72,12 +72,16 @@ type Quantum string
 
 // Quantum statuses. QuantumUnknown covers things that can't be identified,
 // such as an encrypted key whose header doesn't name its type.
+// QuantumNotApplicable is for protocol versions: their key exchange, ciphers
+// and certificates are findings of their own.
 const (
 	QuantumVulnerable Quantum = "vulnerable"
 	QuantumWeakened   Quantum = "weakened"
 	QuantumResistant  Quantum = "resistant"
 	QuantumSafe       Quantum = "pq-safe"
 	QuantumUnknown    Quantum = "unknown"
+
+	QuantumNotApplicable Quantum = "not-applicable"
 )
 
 // Risk is a finding's level. The zero value means "not scored yet", which is
