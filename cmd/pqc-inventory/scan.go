@@ -1,0 +1,152 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/spf13/cobra"
+
+	"github.com/FrankMwangi8118/pqc-inventory/internal/model"
+	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner"
+	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner/code"
+	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner/deps"
+	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner/files"
+	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner/ssh"
+	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner/tls"
+)
+
+var allFormats = []string{"cbom", "html", "csv"}
+
+type scanOptions struct {
+	code, files, tls, ssh []string
+
+	contextFile string
+	rulesDir    string
+
+	out     string
+	formats []string
+	failOn  string
+
+	concurrency int
+	rate        float64
+	timeout     time.Duration
+}
+
+func newScanCmd(exitCode *int) *cobra.Command {
+	var o scanOptions
+	cmd := &cobra.Command{
+		Use:   "scan",
+		Short: "Scan code, files, TLS and SSH endpoints for cryptography",
+		Long: `Scan the given targets and write a CycloneDX 1.6 CBOM, an HTML report and a CSV.
+
+Only targets listed here are scanned. Network probes never authenticate.
+Repeat a flag to give it several targets.
+
+Exit codes: 0 done, 1 a finding reached --fail-on, 2 the scan failed or was incomplete.`,
+		Example: `  pqc-inventory scan --code ./services --files /etc/ssl --files /etc/nginx \
+    --tls @endpoints.txt --ssh @hosts.txt --context context.yaml --out ./pqc-report`,
+		Args: func(_ *cobra.Command, args []string) error {
+			if len(args) > 0 {
+				return fmt.Errorf("unexpected argument %q: repeat the flag for each target, e.g. --files a --files b", args[0])
+			}
+			return nil
+		},
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			threshold, err := o.validate()
+			if err != nil {
+				return err
+			}
+			findings, err := scanner.Run(cmd.Context(), o.jobs())
+			if _, werr := fmt.Fprintf(cmd.OutOrStdout(), "%d findings\n", len(findings)); werr != nil {
+				return werr
+			}
+			if err != nil {
+				return fmt.Errorf("scan incomplete:\n%w", err)
+			}
+			if reached(findings, threshold) {
+				*exitCode = exitThreshold
+			}
+			return nil
+		},
+	}
+
+	f := cmd.Flags()
+	// StringArray, not StringSlice: a path may contain a comma.
+	f.StringArrayVar(&o.code, "code", nil, "source `path` to scan for crypto calls and libraries (repeatable)")
+	f.StringArrayVar(&o.files, "files", nil, "`path` to scan for certificates, keys and keystores (repeatable)")
+	f.StringArrayVar(&o.tls, "tls", nil, "TLS `host[:port]`, or @file with one per line (repeatable)")
+	f.StringArrayVar(&o.ssh, "ssh", nil, "SSH `host[:port]`, or @file with one per line (repeatable)")
+	f.StringVar(&o.contextFile, "context", "", "YAML `file` with owners, shelf life and exposure")
+	f.StringVar(&o.rulesDir, "rules", "", "`directory` of code rules that override the built-in ones")
+	f.StringVar(&o.out, "out", "pqc-report", "`directory` to write reports to")
+	f.StringSliceVar(&o.formats, "format", allFormats, "reports to write: cbom, html, csv")
+	f.StringVar(&o.failOn, "fail-on", "", "exit 1 if a finding is at or above this `level`: critical, high, medium, low")
+	f.IntVar(&o.concurrency, "concurrency", 16, "most network probes in flight at once")
+	f.Float64Var(&o.rate, "rate", 20, "most new network probes per second")
+	f.DurationVar(&o.timeout, "timeout", 5*time.Second, "time limit for each network probe")
+	return cmd
+}
+
+// validate checks the options and returns the --fail-on level, or
+// RiskUnscored when the flag wasn't given.
+func (o scanOptions) validate() (model.Risk, error) {
+	targets := slices.Concat(o.code, o.files, o.tls, o.ssh)
+	if len(targets) == 0 {
+		return 0, errors.New("nothing to scan: give at least one of --code, --files, --tls or --ssh")
+	}
+	if slices.ContainsFunc(targets, func(t string) bool { return strings.TrimSpace(t) == "" }) {
+		return 0, errors.New("a target is empty")
+	}
+	if len(o.formats) == 0 {
+		return 0, errors.New("--format needs at least one of cbom, html, csv")
+	}
+	for _, format := range o.formats {
+		if !slices.Contains(allFormats, format) {
+			return 0, fmt.Errorf("unknown --format %q: want cbom, html or csv", format)
+		}
+	}
+	// These are safety limits, so "0 means unlimited" is not offered.
+	if o.concurrency < 1 || !(o.rate > 0) || o.timeout <= 0 {
+		return 0, errors.New("--concurrency, --rate and --timeout must be greater than zero")
+	}
+	if o.failOn == "" {
+		return model.RiskUnscored, nil
+	}
+	threshold, err := model.ParseThreshold(o.failOn)
+	if err != nil {
+		return 0, fmt.Errorf("--fail-on: %w", err)
+	}
+	return threshold, nil
+}
+
+// jobs selects the scanners that have targets. Dependency manifests live next
+// to the code, so --code feeds both scanners.
+func (o scanOptions) jobs() []scanner.Job {
+	var jobs []scanner.Job
+	add := func(s scanner.Scanner, values []string) {
+		if len(values) == 0 {
+			return
+		}
+		job := scanner.Job{Scanner: s}
+		for _, v := range values {
+			job.Targets = append(job.Targets, model.Target{Value: v})
+		}
+		jobs = append(jobs, job)
+	}
+	add(code.Scanner{}, o.code)
+	add(deps.Scanner{}, o.code)
+	add(files.Scanner{}, o.files)
+	add(tls.Scanner{}, o.tls)
+	add(ssh.Scanner{}, o.ssh)
+	return jobs
+}
+
+func reached(findings []model.Finding, threshold model.Risk) bool {
+	if threshold == model.RiskUnscored {
+		return false
+	}
+	return slices.ContainsFunc(findings, func(f model.Finding) bool { return f.Risk >= threshold })
+}

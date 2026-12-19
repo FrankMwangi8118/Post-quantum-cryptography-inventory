@@ -1,0 +1,110 @@
+package main
+
+import (
+	"bytes"
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/FrankMwangi8118/pqc-inventory/internal/model"
+	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner"
+)
+
+func run(t *testing.T, args ...string) (string, error) {
+	t.Helper()
+	code := exitOK
+	root := newRootCmd(&code)
+	var out bytes.Buffer
+	root.SetOut(&out)
+	root.SetErr(&out)
+	root.SetArgs(args)
+	err := root.ExecuteContext(t.Context())
+	return out.String(), err
+}
+
+func TestScanHelpListsEveryFlag(t *testing.T) {
+	out, err := run(t, "scan", "--help")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, flag := range []string{
+		"--code", "--files", "--tls", "--ssh", "--context", "--rules",
+		"--out", "--format", "--fail-on", "--concurrency", "--rate", "--timeout",
+	} {
+		if !strings.Contains(out, flag+" ") {
+			t.Errorf("help does not list %s", flag)
+		}
+	}
+}
+
+func TestVersion(t *testing.T) {
+	out, err := run(t, "version")
+	if err != nil || !strings.HasPrefix(out, "pqc-inventory dev go") {
+		t.Errorf("got %q, %v", out, err)
+	}
+}
+
+func TestScanRejectsBadUsage(t *testing.T) {
+	tests := map[string]struct {
+		args []string
+		want string
+	}{
+		"no targets":       {nil, "nothing to scan"},
+		"empty target":     {[]string{"--tls", ""}, "target is empty"},
+		"stray argument":   {[]string{"--files", "a", "b"}, "repeat the flag"},
+		"unknown format":   {[]string{"--code", ".", "--format", "pdf"}, "unknown --format"},
+		"unknown level":    {[]string{"--code", ".", "--fail-on", "severe"}, "--fail-on"},
+		"zero concurrency": {[]string{"--tls", "h", "--concurrency", "0"}, "greater than zero"},
+		"zero rate":        {[]string{"--tls", "h", "--rate", "0"}, "greater than zero"},
+		"NaN rate":         {[]string{"--tls", "h", "--rate", "NaN"}, "greater than zero"},
+		"zero timeout":     {[]string{"--tls", "h", "--timeout", "0s"}, "greater than zero"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			_, err := run(t, append([]string{"scan"}, tt.args...)...)
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("got error %v, want one containing %q", err, tt.want)
+			}
+		})
+	}
+}
+
+// Until the collectors exist, a scan must fail rather than report a clean result.
+func TestScanWithStubsIsAnError(t *testing.T) {
+	_, err := run(t, "scan", "--code", ".", "--tls", "localhost")
+	if !errors.Is(err, scanner.ErrNotImplemented) {
+		t.Errorf("got %v, want ErrNotImplemented", err)
+	}
+}
+
+func TestJobsSelectsScanners(t *testing.T) {
+	names := func(o scanOptions) []string {
+		var ns []string
+		for _, j := range o.jobs() {
+			ns = append(ns, j.Scanner.Name())
+		}
+		return ns
+	}
+	if got := names(scanOptions{code: []string{"."}}); !slices.Equal(got, []string{"code", "deps"}) {
+		t.Errorf("--code selected %v", got)
+	}
+	all := scanOptions{code: []string{"."}, files: []string{"."}, tls: []string{"h"}, ssh: []string{"h"}}
+	if got := names(all); !slices.Equal(got, []string{"code", "deps", "files", "tls", "ssh"}) {
+		t.Errorf("all flags selected %v", got)
+	}
+}
+
+func TestReached(t *testing.T) {
+	fs := []model.Finding{{Risk: model.RiskLow}, {Risk: model.RiskHigh}}
+	for threshold, want := range map[model.Risk]bool{
+		model.RiskUnscored: false, // flag not given
+		model.RiskMedium:   true,
+		model.RiskHigh:     true,
+		model.RiskCritical: false,
+	} {
+		if got := reached(fs, threshold); got != want {
+			t.Errorf("reached(%v) = %v, want %v", threshold, got, want)
+		}
+	}
+}
