@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-{{.ScriptHash}}'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Cryptography inventory</title>
+<style>{{.Style}}</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Cryptography inventory</h1>
+  <p class="muted">Scanned {{.Time.UTC.Format "2 January 2006, 15:04 UTC"}} with pqc-inventory {{.Version}}</p>
+  {{if .Targets}}<p class="muted targets">{{range .Targets}}<code>{{.}}</code> {{end}}</p>{{end}}
+</header>
+
+{{if .Problem}}
+<section class="problem">
+  <h2>This scan is incomplete</h2>
+  <p>Some targets couldn't be read or reached, so things may be missing below.</p>
+  <pre>{{.Problem}}</pre>
+</section>
+{{end}}
+
+{{if .Rows}}
+<p class="headline">
+  {{- if .Vulnerable}}<strong>{{.Vulnerable}} of {{len .Rows}}</strong> findings use cryptography a quantum computer could break.
+  {{- else}}None of the {{len .Rows}} findings use cryptography known to be broken by a quantum computer.{{end -}}
+</p>
+
+<div class="levels" role="group" aria-label="Show or hide levels">
+  {{range .Levels}}<button type="button" class="level" data-level="{{.Level}}" aria-pressed="true"{{if not .Count}} disabled{{end}}>
+    <span class="count">{{.Count}}</span>
+    <span class="tag {{.Level}}">{{.Level}}</span>
+  </button>
+  {{end}}
+</div>
+
+{{if .Fixes}}
+<section>
+  <h2>What to do</h2>
+  <ul class="fixes">
+    {{range .Fixes}}<li><span class="tag {{.Level}}">{{.Level}}</span><span>{{.Text}}</span><span class="muted number">{{.Count}} {{if eq .Count 1}}finding{{else}}findings{{end}}</span></li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
+
+{{if .Owners}}
+<section>
+  <h2>By owner</h2>
+  <div class="scroll"><table class="owners">
+    <thead><tr><th scope="col">Owner</th>{{range .Levels}}<th scope="col" class="number">{{.Level}}</th>{{end}}<th scope="col" class="number">Total</th></tr></thead>
+    <tbody>
+    {{range .Owners}}<tr><th scope="row">{{if .Name}}{{.Name}}{{else}}<span class="muted">No owner</span>{{end}}</th>{{range .Levels}}<td class="number{{if not .}} zero{{end}}">{{.}}</td>{{end}}<td class="number">{{.Total}}</td></tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</section>
+{{end}}
+
+<section>
+  <h2>Findings</h2>
+  <div class="tools" hidden>
+    <input type="search" id="search" placeholder="Search by name, file, host or owner" aria-label="Search findings">
+    <span id="shown" class="muted" role="status"></span>
+    <span class="muted">Click a level above to show or hide it, or a finding to see why and how to fix it.</span>
+  </div>
+  <div class="scroll"><table id="findings">
+    <thead><tr>
+      <th scope="col" data-sort="number" aria-sort="descending">Score</th>
+      <th scope="col" data-sort="text">Found</th>
+      <th scope="col">What</th>
+      <th scope="col" data-sort="text">Where</th>
+    </tr></thead>
+    <tbody>
+    {{range .Rows}}<tr data-level="{{.Level}}">
+      <td class="score" data-value="{{.Score}}"><span class="tag {{.Level}}">{{.Level}}</span> <span class="number">{{.Score}}</span></td>
+      <td class="subject">{{.Subject}}</td>
+      <td><details>
+        <summary>{{if .What}}{{.What}}{{else}}Details{{end}}</summary>
+        <dl>
+          {{if .RiskReason}}<dt>Why this level</dt><dd>{{.RiskReason}}</dd>{{end}}
+          {{if .Recommendation}}<dt>Fix</dt><dd>{{.Recommendation}}</dd>{{end}}
+          <dt>Quantum</dt><dd>{{.Quantum}}</dd>
+          {{if .ClassicalFlags}}<dt>Weak today</dt><dd>{{range $i, $f := .ClassicalFlags}}{{if $i}}, {{end}}{{$f}}{{end}}</dd>{{end}}
+          {{with .Certificate}}<dt>Subject</dt><dd>{{.Subject}}</dd><dt>Issuer</dt><dd>{{.Issuer}}</dd><dt>Valid</dt><dd>{{.NotBefore.UTC.Format "2006-01-02"}} to {{.NotAfter.UTC.Format "2006-01-02"}}</dd>{{end}}
+          {{with .PrivateKey}}<dt>Private key</dt><dd>{{if .Encrypted}}Encrypted{{else}}Not encrypted{{end}}{{if .InRepository}}, in a repository{{end}}{{if .WorldReadable}}, readable by everyone{{end}}</dd>{{end}}
+          {{if .Owner}}<dt>Owner</dt><dd>{{.Owner}}</dd>{{end}}
+          {{if .TestContext}}<dt>Context</dt><dd>Test code</dd>{{end}}
+          {{if .Assumed}}<dt>Assumed</dt><dd>{{range $i, $a := .Assumed}}{{if $i}}, {{end}}{{$a}}{{end}}</dd>{{end}}
+          {{if .PublicKeySHA256}}<dt>Public key SHA-256</dt><dd><code>{{.PublicKeySHA256}}</code></dd>{{end}}
+          <dt>ID</dt><dd><code>{{.ID}}</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">{{.Where}}</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</section>
+{{else}}
+<p class="headline">No cryptography was found{{if .Problem}} in the part that could be scanned{{end}}.</p>
+{{end}}
+
+<section>
+  <h2>How this was scored</h2>
+  <p>The score compares how long your data has to stay secret, plus how long a fix takes, with when a quantum computer might exist. {{if .Assumed}}<strong>{{.Assumed}} of {{len .Rows}}</strong> findings rely on a value nobody supplied. Set your own in a context file, with <code>--context</code>.{{end}}</p>
+  <table class="settings">
+    <thead><tr><th scope="col">Default setting</th><th scope="col" class="number">Value</th><th scope="col">Source</th></tr></thead>
+    <tbody>
+    {{range .Settings}}<tr><td><code>{{.Name}}</code></td><td class="number">{{.Value}}</td><td>{{if .Assumed}}Assumed{{else}}Yours{{end}}</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+</section>
+</main>
+<script>{{.Script}}</script>
+</body>
+</html>

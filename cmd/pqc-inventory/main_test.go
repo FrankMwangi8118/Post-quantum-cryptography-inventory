@@ -2,6 +2,10 @@ package main
 
 import (
 	"bytes"
+	"io"
+	"os"
+	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -31,7 +35,7 @@ func TestScanHelpListsEveryFlag(t *testing.T) {
 	}
 	for _, flag := range []string{
 		"--code", "--files", "--tls", "--ssh", "--context", "--rules",
-		"--out", "--format", "--fail-on", "--concurrency", "--rate", "--timeout",
+		"--out", "--format", "--open", "--fail-on", "--concurrency", "--rate", "--timeout",
 	} {
 		if !strings.Contains(out, flag+" ") {
 			t.Errorf("help does not list %s", flag)
@@ -74,12 +78,16 @@ func TestScanRejectsBadUsage(t *testing.T) {
 
 // A scan that couldn't reach something must fail, not look clean.
 func TestIncompleteScanIsAnError(t *testing.T) {
-	out, err := run(t, "scan", "--files", "../../testdata/certs", "--ssh", "127.0.0.1:1")
+	dir := t.TempDir()
+	out, err := run(t, "scan", "--files", "../../testdata/certs", "--ssh", "127.0.0.1:1", "--out", dir)
 	if err == nil || !strings.Contains(err.Error(), "scan incomplete") || !strings.Contains(err.Error(), "127.0.0.1:1") {
 		t.Errorf("got %v", err)
 	}
 	if !strings.Contains(out, "RSA-1024") {
 		t.Error("findings from the part that worked are missing")
+	}
+	if page, err := os.ReadFile(filepath.Join(dir, "report.html")); err != nil || !strings.Contains(string(page), "This scan is incomplete") {
+		t.Errorf("the report doesn't say the scan is incomplete: %v", err)
 	}
 }
 
@@ -162,7 +170,7 @@ func TestScanFilesEndToEnd(t *testing.T) {
 	root := newRootCmd(&code)
 	var out bytes.Buffer
 	root.SetOut(&out)
-	root.SetArgs([]string{"scan", "--files", "../../testdata/certs", "--fail-on", "medium"})
+	root.SetArgs([]string{"scan", "--files", "../../testdata/certs", "--fail-on", "medium", "--out", t.TempDir()})
 	if err := root.ExecuteContext(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -171,5 +179,62 @@ func TestScanFilesEndToEnd(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "RSA-1024") || !strings.Contains(out.String(), "scored with:") {
 		t.Errorf("unexpected output:\n%s", out.String())
+	}
+}
+
+func TestReportFiles(t *testing.T) {
+	list := func(dir string) (names []string) {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range entries {
+			names = append(names, e.Name())
+			if info, err := e.Info(); err != nil || runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+				t.Errorf("%s: others could read it (%v, %v)", e.Name(), info.Mode(), err)
+			}
+		}
+		return names
+	}
+
+	dir := filepath.Join(t.TempDir(), "new", "reports")
+	out, err := run(t, "scan", "--files", "../../testdata/certs", "--out", dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := list(dir); !slices.Equal(got, []string{"cbom.json", "findings.csv", "report.html"}) {
+		t.Errorf("wrote %v", got)
+	}
+	if !strings.Contains(out, "report.html") {
+		t.Error("the output doesn't say where the reports are")
+	}
+
+	dir = t.TempDir()
+	if _, err := run(t, "scan", "--files", "../../testdata/certs", "--out", dir, "--format", "csv"); err != nil {
+		t.Fatal(err)
+	}
+	if got := list(dir); !slices.Equal(got, []string{"findings.csv"}) {
+		t.Errorf("--format csv wrote %v", got)
+	}
+}
+
+func TestBrowserOnlyOpensOnADesktop(t *testing.T) {
+	t.Setenv("CI", "")
+	t.Setenv("SSH_CONNECTION", "")
+	t.Setenv("DISPLAY", ":0")
+	null, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = null.Close() }()
+	file, err := os.Create(filepath.Join(t.TempDir(), "log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = file.Close() }()
+	for name, w := range map[string]io.Writer{"a buffer": &bytes.Buffer{}, "/dev/null": null, "a file": file} {
+		if onDesktop(w) {
+			t.Errorf("output to %s would open a browser", name)
+		}
 	}
 }

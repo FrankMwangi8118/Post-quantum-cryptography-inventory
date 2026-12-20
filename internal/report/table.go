@@ -2,7 +2,6 @@
 package report
 
 import (
-	"cmp"
 	"fmt"
 	"io"
 	"slices"
@@ -19,14 +18,10 @@ const maxRows = 50
 // Table writes the findings as a terminal table, worst first, followed by what
 // to do about the critical and high ones.
 func Table(w io.Writer, findings []model.Finding) error {
-	rows := slices.Clone(findings)
-	rows = slices.DeleteFunc(rows, func(f model.Finding) bool { return f.Risk <= model.RiskInfo })
+	rows := slices.DeleteFunc(worstFirst(findings), func(f model.Finding) bool { return f.Risk <= model.RiskInfo })
 	if len(rows) == 0 {
 		return nil
 	}
-	slices.SortStableFunc(rows, func(a, b model.Finding) int {
-		return cmp.Or(cmp.Compare(b.Risk, a.Risk), cmp.Compare(b.Score, a.Score))
-	})
 
 	var out strings.Builder
 	tw := tabwriter.NewWriter(&out, 0, 0, 2, ' ', 0)

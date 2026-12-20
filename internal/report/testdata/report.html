@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-rLpRvHySsqCGGCDrT8SX16ftIX&#43;4fRyDaST&#43;uV2rmUA='; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Cryptography inventory</title>
+<style>:root {
+  color-scheme: light dark;
+  --page: #fff; --raised: #f6f6f6; --line: #e2e2e2; --ink: #191919; --muted: #666; --focus: #257de0;
+  --critical: #dc3c3d; --high: #f18a59; --medium: #fbb315; --low: #84b9f3; --info: #b5b5b5;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --page: #191919; --raised: #242424; --line: #383838; --ink: #efefef; --muted: #9c9c9c; --focus: #338ced; --low: #338ced; --info: #777; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1200px; margin: 0 auto; padding: 40px 24px 80px; }
+h1 { margin: 0 0 4px; font-size: 26px; line-height: 1.2; }
+h2 { margin: 0 0 12px; font-size: 18px; }
+section { margin-top: 40px; }
+p { margin: 0 0 8px; max-width: 75ch; }
+code, pre { font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.muted { color: var(--muted); }
+.targets code { margin-right: 12px; }
+.number { font-variant-numeric: tabular-nums; }
+td.number, th.number { text-align: right; }
+.headline { margin: 32px 0 20px; font-size: 20px; }
+.problem { padding: 16px 20px; border: 1px solid var(--critical); border-radius: 8px; }
+.problem pre { margin: 8px 0 0; white-space: pre-wrap; }
+
+.tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; text-transform: capitalize; }
+.tag::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--info); }
+.tag.critical::before { background: var(--critical); }
+.tag.high::before { background: var(--high); }
+.tag.medium::before { background: var(--medium); }
+.tag.low::before { background: var(--low); }
+
+.levels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.level { display: flex; flex-direction: column; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); color: inherit; font: inherit; cursor: pointer; }
+.level:hover:enabled { border-color: var(--muted); }
+.level[aria-pressed="false"] { background: none; border-style: dashed; color: var(--muted); }
+.level:disabled { cursor: default; color: var(--muted); }
+.level .count { font-size: 28px; font-weight: 600; line-height: 1.2; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.fixes { margin: 0; padding: 0; list-style: none; }
+.fixes li { display: grid; grid-template-columns: 84px 1fr auto; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); align-items: start; }
+.fixes .tag { line-height: 22px; }
+
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
+.tools[hidden] { display: none; }
+input[type="search"] { flex: 0 1 380px; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--page); color: inherit; font: inherit; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; }
+#findings, .owners { width: 100%; }
+#findings { table-layout: fixed; min-width: 760px; }
+#findings th:nth-child(1) { width: 130px; }
+#findings th:nth-child(2) { width: 19%; }
+#findings th:nth-child(4) { width: 32%; }
+th, td { padding: 10px 16px 10px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+thead th { color: var(--muted); font-size: 13px; font-weight: 500; }
+.owners thead th { text-transform: capitalize; }
+tbody th { font-weight: 500; }
+.zero { color: var(--muted); }
+.score .number { float: right; margin-right: 12px; }
+.subject { font-weight: 500; }
+.where { font: 13px/1.7 ui-monospace, Menlo, Consolas, monospace; }
+th button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+th[aria-sort="descending"] button::after { content: " ↓"; }
+th[aria-sort="ascending"] button::after { content: " ↑"; }
+summary { cursor: pointer; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 10px 0 6px; font-size: 14px; }
+dt { color: var(--muted); }
+dd { margin: 0; }
+
+@media (max-width: 640px) {
+  main { padding: 24px 16px 48px; }
+  .levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fixes li { grid-template-columns: 1fr auto; }
+  .fixes li span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  dl { grid-template-columns: 1fr; gap: 0; }
+  dd { margin-bottom: 8px; }
+  /* Stack the findings: a four-column table doesn't fit. */
+  #findings { min-width: 0; }
+  #findings, #findings tbody, #findings tr, #findings td { display: block; width: auto; }
+  #findings thead { display: none; }
+  #findings tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  #findings tr[hidden] { display: none; }
+  #findings td { padding: 2px 0; border: 0; }
+  .score .number { float: none; }
+}
+@media print {
+  .tools { display: none; }
+  main { max-width: none; padding: 0; }
+  tr { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Cryptography inventory</h1>
+  <p class="muted">Scanned 20 December 2026, 09:30 UTC with pqc-inventory 1.2.3</p>
+  <p class="muted targets"><code>--code .</code> <code>--tls pay.example.com</code> </p>
+</header>
+
+
+
+
+<p class="headline"><strong>4 of 9</strong> findings use cryptography a quantum computer could break.</p>
+
+<div class="levels" role="group" aria-label="Show or hide levels">
+  <button type="button" class="level" data-level="critical" aria-pressed="true">
+    <span class="count">3</span>
+    <span class="tag critical">critical</span>
+  </button>
+  <button type="button" class="level" data-level="high" aria-pressed="true">
+    <span class="count">1</span>
+    <span class="tag high">high</span>
+  </button>
+  <button type="button" class="level" data-level="medium" aria-pressed="true">
+    <span class="count">2</span>
+    <span class="tag medium">medium</span>
+  </button>
+  <button type="button" class="level" data-level="low" aria-pressed="true">
+    <span class="count">1</span>
+    <span class="tag low">low</span>
+  </button>
+  <button type="button" class="level" data-level="info" aria-pressed="true">
+    <span class="count">2</span>
+    <span class="tag info">info</span>
+  </button>
+  
+</div>
+
+
+<section>
+  <h2>What to do</h2>
+  <ul class="fixes">
+    <li><span class="tag critical">critical</span><span>Treat this key as leaked: replace it, then keep the new one out of the repository and readable only by its service.</span><span class="muted number">1 finding</span></li>
+    <li><span class="tag critical">critical</span><span>Replace 3DES with AES-256-GCM and re-encrypt stored data.</span><span class="muted number">2 findings</span></li>
+    <li><span class="tag high">high</span><span>Upgrade the TLS stack (OpenSSL 3.5&#43; or Go 1.24&#43;) and enable X25519MLKEM768.</span><span class="muted number">1 finding</span></li>
+    <li><span class="tag medium">medium</span><span>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</span><span class="muted number">2 findings</span></li>
+    
+  </ul>
+</section>
+
+
+
+<section>
+  <h2>By owner</h2>
+  <div class="scroll"><table class="owners">
+    <thead><tr><th scope="col">Owner</th><th scope="col" class="number">critical</th><th scope="col" class="number">high</th><th scope="col" class="number">medium</th><th scope="col" class="number">low</th><th scope="col" class="number">info</th><th scope="col" class="number">Total</th></tr></thead>
+    <tbody>
+    <tr><th scope="row"><span class="muted">No owner</span></th><td class="number">3</td><td class="number zero">0</td><td class="number zero">0</td><td class="number">1</td><td class="number">1</td><td class="number">5</td></tr>
+    <tr><th scope="row">payments</th><td class="number zero">0</td><td class="number">1</td><td class="number">2</td><td class="number zero">0</td><td class="number">1</td><td class="number">4</td></tr>
+    
+    </tbody>
+  </table></div>
+</section>
+
+
+<section>
+  <h2>Findings</h2>
+  <div class="tools" hidden>
+    <input type="search" id="search" placeholder="Search by name, file, host or owner" aria-label="Search findings">
+    <span id="shown" class="muted" role="status"></span>
+    <span class="muted">Click a level above to show or hide it, or a finding to see why and how to fix it.</span>
+  </div>
+  <div class="scroll"><table id="findings">
+    <thead><tr>
+      <th scope="col" data-sort="number" aria-sort="descending">Score</th>
+      <th scope="col" data-sort="text">Found</th>
+      <th scope="col">What</th>
+      <th scope="col" data-sort="text">Where</th>
+    </tr></thead>
+    <tbody>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">RSA-2048</td>
+      <td><details>
+        <summary>private key, not encrypted</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: plaintext-private-key</dd>
+          <dt>Fix</dt><dd>Treat this key as leaked: replace it, then keep the new one out of the repository and readable only by its service.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          <dt>Weak today</dt><dd>plaintext-private-key</dd>
+          
+          <dt>Private key</dt><dd>Not encrypted, in a repository</dd>
+          
+          
+          
+          <dt>Public key SHA-256</dt><dd><code>00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff</code></dd>
+          <dt>ID</dt><dd><code>57e14ec414f36cf1</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">deploy/pay.key:1</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">3DES</td>
+      <td><details>
+        <summary>encryption</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: 3des</dd>
+          <dt>Fix</dt><dd>Replace 3DES with AES-256-GCM and re-encrypt stored data.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          <dt>Weak today</dt><dd>3des</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>868f020a1043a3cb</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">src/Legacy.java:12</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">3DES</td>
+      <td><details>
+        <summary>encryption</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: 3des</dd>
+          <dt>Fix</dt><dd>Replace 3DES with AES-256-GCM and re-encrypt stored data.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          <dt>Weak today</dt><dd>3des</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>621a20d5fe3cda36</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">src/Legacy.java:40</td>
+    </tr>
+    <tr data-level="high">
+      <td class="score" data-value="100"><span class="tag high">high</span> <span class="number">100</span></td>
+      <td class="subject">X25519</td>
+      <td><details>
+        <summary>key exchange a modern client gets</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 7 years &#43; 3 to migrate, against 10 to a quantum computer; internet</dd>
+          <dt>Fix</dt><dd>Upgrade the TLS stack (OpenSSL 3.5&#43; or Go 1.24&#43;) and enable X25519MLKEM768.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>payments</dd>
+          
+          <dt>Assumed</dt><dd>migration_years</dd>
+          
+          <dt>ID</dt><dd><code>47d1010e1ddbed7f</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">pay.example.com:443</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="40"><span class="tag medium">medium</span> <span class="number">40</span></td>
+      <td class="subject">RSA with SHA-256</td>
+      <td><details>
+        <summary>signature on the certificate for pay.example.com</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 1 years &#43; 3 to migrate, against 10 to a quantum computer; internet</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          <dt>Subject</dt><dd>CN=pay.example.com</dd><dt>Issuer</dt><dd>CN=Example CA</dd><dt>Valid</dt><dd>2025-12-20 to 2027-12-20</dd>
+          
+          <dt>Owner</dt><dd>payments</dd>
+          
+          <dt>Assumed</dt><dd>migration_years</dd>
+          
+          <dt>ID</dt><dd><code>12451354caab0533</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">pay.example.com:443</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="40"><span class="tag medium">medium</span> <span class="number">40</span></td>
+      <td class="subject">RSA-2048</td>
+      <td><details>
+        <summary>certificate for pay.example.com</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 1 years &#43; 3 to migrate, against 10 to a quantum computer; internet</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          <dt>Subject</dt><dd>CN=pay.example.com</dd><dt>Issuer</dt><dd>CN=Example CA</dd><dt>Valid</dt><dd>2025-12-20 to 2027-12-20</dd>
+          
+          <dt>Owner</dt><dd>payments</dd>
+          
+          <dt>Assumed</dt><dd>migration_years</dd>
+          <dt>Public key SHA-256</dt><dd><code>00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff</code></dd>
+          <dt>ID</dt><dd><code>31471434adefabb8</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">pay.example.com:443</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="0"><span class="tag low">low</span> <span class="number">0</span></td>
+      <td class="subject">unknown</td>
+      <td><details>
+        <summary>encrypted ?[31mkeystore</summary>
+        <dl>
+          <dt>Why this level</dt><dd>algorithm unknown, ask the owner</dd>
+          <dt>Fix</dt><dd>Ask the owner which algorithm this is.</dd>
+          <dt>Quantum</dt><dd>Unknown</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>75bef6a6cb9916b5</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">=HYPERLINK(&#34;x&#34;)&lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt;.p12</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">TLS 1.3</td>
+      <td><details>
+        <summary>protocol version accepted</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>payments</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>8ab5e74b77eda33c</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">pay.example.com:443</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">node-forge ^1.3.0</td>
+      <td><details>
+        <summary>crypto library</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>88db3c3592618b4b</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">web/package.json:9</td>
+    </tr>
+    
+    </tbody>
+  </table></div>
+</section>
+
+
+<section>
+  <h2>How this was scored</h2>
+  <p>The score compares how long your data has to stay secret, plus how long a fix takes, with when a quantum computer might exist. <strong>3 of 9</strong> findings rely on a value nobody supplied. Set your own in a context file, with <code>--context</code>.</p>
+  <table class="settings">
+    <thead><tr><th scope="col">Default setting</th><th scope="col" class="number">Value</th><th scope="col">Source</th></tr></thead>
+    <tbody>
+    <tr><td><code>years_to_crqc</code></td><td class="number">10</td><td>Yours</td></tr>
+    <tr><td><code>migration_years</code></td><td class="number">3</td><td>Assumed</td></tr>
+    <tr><td><code>data_shelf_life_years</code></td><td class="number">5</td><td>Assumed</td></tr>
+    <tr><td><code>trust_lifetime_years</code></td><td class="number">5</td><td>Assumed</td></tr>
+    <tr><td><code>exposure</code></td><td class="number">partner</td><td>Assumed</td></tr>
+    
+    </tbody>
+  </table>
+</section>
+</main>
+<script>// The page is complete without this: it only adds filtering and sorting.
+(() => {
+  const table = document.getElementById("findings");
+  if (!table) return;
+  const body = table.tBodies[0];
+  const rows = [...body.rows].map((el) => ({ el, level: el.dataset.level, text: el.textContent.toLowerCase() }));
+  const search = document.getElementById("search");
+  const shown = document.getElementById("shown");
+  const levels = [...document.querySelectorAll(".level")];
+  const active = levels.filter((b) => !b.disabled);
+
+  const update = () => {
+    const on = new Set(active.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.level));
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let n = 0;
+    for (const r of rows) {
+      const match = on.has(r.level) && words.every((w) => r.text.includes(w));
+      r.el.hidden = !match;
+      if (match) n++;
+    }
+    shown.textContent = n === rows.length ? `${n} shown` : `${n} of ${rows.length} shown`;
+  };
+
+  for (const b of active) {
+    b.addEventListener("click", () => {
+      b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+      update();
+    });
+  }
+  search.addEventListener("input", update);
+
+  const collator = new Intl.Collator(undefined, { numeric: true });
+  for (const th of table.querySelectorAll("th[data-sort]")) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = th.textContent;
+    th.replaceChildren(button);
+    const original = rows.slice(); // worst first, which a score alone doesn't give
+    button.addEventListener("click", () => {
+      const descending = th.getAttribute("aria-sort") === "ascending" || (!th.hasAttribute("aria-sort") && th.dataset.sort === "number");
+      for (const other of table.querySelectorAll("th[aria-sort]")) other.removeAttribute("aria-sort");
+      th.setAttribute("aria-sort", descending ? "descending" : "ascending");
+      let sorted;
+      if (th.dataset.sort === "number") {
+        sorted = descending ? original : original.slice().reverse();
+      } else {
+        const i = th.cellIndex;
+        sorted = original.slice().sort((a, b) => collator.compare(a.el.cells[i].textContent, b.el.cells[i].textContent));
+        if (descending) sorted.reverse();
+      }
+      body.append(...sorted.map((r) => r.el));
+    });
+  }
+
+  // Info findings need no action, so they start hidden unless that's all there is.
+  const info = active.find((b) => b.dataset.level === "info");
+  if (info && active.length > 1) info.setAttribute("aria-pressed", "false");
+  document.querySelector(".tools").hidden = false;
+  update();
+})();
+</script>
+</body>
+</html>

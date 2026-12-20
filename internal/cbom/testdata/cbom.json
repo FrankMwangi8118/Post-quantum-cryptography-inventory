@@ -1,0 +1,517 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:4247a185-b4c2-86e1-8c52-6fb773157ffd",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-20T09:30:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "pqc-inventory",
+          "version": "1.2.3"
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "pqc-inventory:complete",
+        "value": "true"
+      },
+      {
+        "name": "pqc-inventory:years_to_crqc",
+        "value": "10"
+      },
+      {
+        "name": "pqc-inventory:migration_years",
+        "value": "3 (assumed)"
+      },
+      {
+        "name": "pqc-inventory:data_shelf_life_years",
+        "value": "5 (assumed)"
+      },
+      {
+        "name": "pqc-inventory:trust_lifetime_years",
+        "value": "5 (assumed)"
+      },
+      {
+        "name": "pqc-inventory:exposure",
+        "value": "partner (assumed)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "bom-ref": "algo/3des",
+      "type": "cryptographic-asset",
+      "name": "3DES",
+      "properties": [
+        {
+          "name": "pqc-inventory:quantum",
+          "value": "weakened"
+        },
+        {
+          "name": "pqc-inventory:risk",
+          "value": "critical"
+        },
+        {
+          "name": "pqc-inventory:score",
+          "value": "100"
+        },
+        {
+          "name": "pqc-inventory:weak-today",
+          "value": "3des"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/Legacy.java",
+            "line": 12,
+            "additionalContext": "encryption"
+          },
+          {
+            "location": "src/Legacy.java",
+            "line": 40,
+            "additionalContext": "encryption"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "classicalSecurityLevel": 112,
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.113549.3.7"
+      }
+    },
+    {
+      "bom-ref": "algo/rsa-2048",
+      "type": "cryptographic-asset",
+      "name": "RSA-2048",
+      "properties": [
+        {
+          "name": "pqc-inventory:quantum",
+          "value": "vulnerable"
+        },
+        {
+          "name": "pqc-inventory:risk",
+          "value": "critical"
+        },
+        {
+          "name": "pqc-inventory:score",
+          "value": "100"
+        },
+        {
+          "name": "pqc-inventory:owner",
+          "value": "payments"
+        },
+        {
+          "name": "pqc-inventory:weak-today",
+          "value": "plaintext-private-key"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "deploy/pay.key",
+            "line": 1,
+            "additionalContext": "private key, not encrypted"
+          },
+          {
+            "location": "pay.example.com:443",
+            "additionalContext": "certificate for pay.example.com"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "parameterSetIdentifier": "2048",
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "classicalSecurityLevel": 112,
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.113549.1.1.1"
+      }
+    },
+    {
+      "bom-ref": "algo/rsa-with-sha-256",
+      "type": "cryptographic-asset",
+      "name": "RSA with SHA-256",
+      "properties": [
+        {
+          "name": "pqc-inventory:quantum",
+          "value": "vulnerable"
+        },
+        {
+          "name": "pqc-inventory:risk",
+          "value": "medium"
+        },
+        {
+          "name": "pqc-inventory:score",
+          "value": "40"
+        },
+        {
+          "name": "pqc-inventory:owner",
+          "value": "payments"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "pay.example.com:443",
+            "additionalContext": "signature on the certificate for pay.example.com"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.113549.1.1.1"
+      }
+    },
+    {
+      "bom-ref": "algo/unknown-unidentified",
+      "type": "cryptographic-asset",
+      "name": "unknown",
+      "properties": [
+        {
+          "name": "pqc-inventory:quantum",
+          "value": "unknown"
+        },
+        {
+          "name": "pqc-inventory:risk",
+          "value": "low"
+        },
+        {
+          "name": "pqc-inventory:score",
+          "value": "0"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "=HYPERLINK(\"x\")</script><script>alert(1)</script>.p12",
+            "additionalContext": "encrypted \u001b[31mkeystore"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown"
+        }
+      }
+    },
+    {
+      "bom-ref": "algo/x25519",
+      "type": "cryptographic-asset",
+      "name": "X25519",
+      "properties": [
+        {
+          "name": "pqc-inventory:quantum",
+          "value": "vulnerable"
+        },
+        {
+          "name": "pqc-inventory:risk",
+          "value": "high"
+        },
+        {
+          "name": "pqc-inventory:score",
+          "value": "100"
+        },
+        {
+          "name": "pqc-inventory:owner",
+          "value": "payments"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "pay.example.com:443",
+            "additionalContext": "key exchange a modern client gets"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.3.101.110"
+      }
+    },
+    {
+      "bom-ref": "certificate/60ffac5d0a403878",
+      "type": "cryptographic-asset",
+      "name": "CN=pay.example.com",
+      "properties": [
+        {
+          "name": "pqc-inventory:quantum",
+          "value": "vulnerable"
+        },
+        {
+          "name": "pqc-inventory:risk",
+          "value": "medium"
+        },
+        {
+          "name": "pqc-inventory:score",
+          "value": "40"
+        },
+        {
+          "name": "pqc-inventory:owner",
+          "value": "payments"
+        },
+        {
+          "name": "pqc-inventory:signature-algorithm",
+          "value": "RSA with SHA-256"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "pay.example.com:443",
+            "additionalContext": "signature on the certificate for pay.example.com"
+          },
+          {
+            "location": "pay.example.com:443",
+            "additionalContext": "certificate for pay.example.com"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "CN=pay.example.com",
+          "issuerName": "CN=Example CA",
+          "notValidBefore": "2025-12-20T09:30:00Z",
+          "notValidAfter": "2027-12-20T09:30:00Z",
+          "signatureAlgorithmRef": "algo/rsa-with-sha-256",
+          "subjectPublicKeyRef": "key/00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+          "certificateFormat": "X.509"
+        }
+      }
+    },
+    {
+      "bom-ref": "key/00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+      "type": "cryptographic-asset",
+      "name": "RSA-2048 public key",
+      "properties": [
+        {
+          "name": "pqc-inventory:quantum",
+          "value": "vulnerable"
+        },
+        {
+          "name": "pqc-inventory:risk",
+          "value": "critical"
+        },
+        {
+          "name": "pqc-inventory:score",
+          "value": "100"
+        },
+        {
+          "name": "pqc-inventory:owner",
+          "value": "payments"
+        },
+        {
+          "name": "pqc-inventory:weak-today",
+          "value": "plaintext-private-key"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "deploy/pay.key",
+            "line": 1,
+            "additionalContext": "private key, not encrypted"
+          },
+          {
+            "location": "pay.example.com:443",
+            "additionalContext": "certificate for pay.example.com"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "id": "sha256:00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+          "algorithmRef": "algo/rsa-2048",
+          "size": 2048
+        }
+      }
+    },
+    {
+      "bom-ref": "key/75bef6a6cb9916b5",
+      "type": "cryptographic-asset",
+      "name": "unknown key material",
+      "properties": [
+        {
+          "name": "pqc-inventory:quantum",
+          "value": "unknown"
+        },
+        {
+          "name": "pqc-inventory:risk",
+          "value": "low"
+        },
+        {
+          "name": "pqc-inventory:score",
+          "value": "0"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "=HYPERLINK(\"x\")</script><script>alert(1)</script>.p12",
+            "additionalContext": "encrypted \u001b[31mkeystore"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "unknown",
+          "algorithmRef": "algo/unknown-unidentified"
+        }
+      }
+    },
+    {
+      "bom-ref": "library/npm-node-forge-1.3.0-20deff",
+      "type": "library",
+      "name": "node-forge",
+      "version": "^1.3.0",
+      "properties": [
+        {
+          "name": "pqc-inventory:quantum",
+          "value": "not-applicable"
+        },
+        {
+          "name": "pqc-inventory:risk",
+          "value": "info"
+        },
+        {
+          "name": "pqc-inventory:score",
+          "value": "0"
+        },
+        {
+          "name": "pqc-inventory:ecosystem",
+          "value": "npm"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "web/package.json",
+            "line": 9,
+            "additionalContext": "crypto library"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "private-key/00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+      "type": "cryptographic-asset",
+      "name": "RSA-2048 private key",
+      "properties": [
+        {
+          "name": "pqc-inventory:quantum",
+          "value": "vulnerable"
+        },
+        {
+          "name": "pqc-inventory:risk",
+          "value": "critical"
+        },
+        {
+          "name": "pqc-inventory:score",
+          "value": "100"
+        },
+        {
+          "name": "pqc-inventory:weak-today",
+          "value": "plaintext-private-key"
+        },
+        {
+          "name": "pqc-inventory:encrypted",
+          "value": "false"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "deploy/pay.key",
+            "line": 1,
+            "additionalContext": "private key, not encrypted"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "id": "sha256:00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+          "algorithmRef": "algo/rsa-2048",
+          "size": 2048
+        }
+      }
+    },
+    {
+      "bom-ref": "protocol/tls-1.3",
+      "type": "cryptographic-asset",
+      "name": "TLS 1.3",
+      "properties": [
+        {
+          "name": "pqc-inventory:quantum",
+          "value": "not-applicable"
+        },
+        {
+          "name": "pqc-inventory:risk",
+          "value": "info"
+        },
+        {
+          "name": "pqc-inventory:score",
+          "value": "0"
+        },
+        {
+          "name": "pqc-inventory:owner",
+          "value": "payments"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "pay.example.com:443",
+            "additionalContext": "protocol version accepted"
+          }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3"
+        }
+      }
+    }
+  ]
+}

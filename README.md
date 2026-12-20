@@ -6,7 +6,7 @@ Most inventories stop at "RSA found". This one ranks each finding by **how long 
 
 ## Status
 
-Early development. All the collectors work and print to the terminal. The CBOM, HTML and CSV reports aren't written yet, so `--out` and `--format` have no effect.
+Early development. All the collectors and reports work. There is no packaged release yet, so build it from source.
 
 | Part | State |
 |---|---|
@@ -18,7 +18,7 @@ Early development. All the collectors work and print to the terminal. The CBOM, 
 | Code and dependency collectors | Done |
 | TLS collector | Done |
 | SSH collector | Done |
-| CycloneDX 1.6 CBOM, HTML and CSV reports | Next |
+| CycloneDX 1.6 CBOM, HTML and CSV reports | Done |
 
 ## Build
 
@@ -156,6 +156,22 @@ An SSH server lists everything it supports in its first message, before anyone l
 
 It reports the key exchange and cipher a current OpenSSH client would get, every type of host key, and old methods still accepted, such as `diffie-hellman-group1-sha1`, `ssh-rsa` signatures, 3DES and RC4. RSA host key sizes aren't known, because the key itself is only sent later.
 
+### Reports
+
+Every scan prints a table and writes three files to `pqc-report/`, or wherever `--out` says:
+
+| File | For |
+|---|---|
+| `report.html` | People. Counts by level, what to do, totals per owner, and every finding with its reason and fix, with search and filters |
+| `findings.csv` | Spreadsheets. One row per finding |
+| `cbom.json` | Other tools. A CycloneDX 1.6 CBOM |
+
+**The HTML report opens in your browser** when you run a scan from a terminal on a desktop. Use `--open=false` to stop that. It never opens in CI, over SSH, or when the output goes to a file. The page is one file that makes no network requests, so it can be emailed or archived.
+
+In the CBOM, each algorithm, certificate, key, protocol version and library is one component, with every place it was seen as an occurrence. The same key found on a server and on disk is joined by its public key fingerprint. Risk, score, quantum status and owner are `pqc-inventory:` properties. It's tested against the official CycloneDX schema.
+
+The reports list your weak spots, so they're readable only by you. If the scan was incomplete, they're still written and say so.
+
 ### Classification
 
 Names are matched without case or punctuation, and OIDs are read straight from DER. `RS256`, `SHA256withRSA` and `1.2.840.113549.1.1.11` are the same entry, and ML-DSA, SLH-DSA and ML-KEM are recognised even where `crypto/x509` can't parse the key. Unrecognised names are kept and reported as `unknown`.
@@ -264,8 +280,9 @@ internal/model/       findings, algorithms, risk levels
 internal/classify/    algorithm table, OID parsing, flags, advice
 internal/ruleset/     loads rules, languages and libraries
 internal/score/       context file, matching, scoring
-internal/report/      terminal table
 internal/material/    describes keys and certificates
+internal/report/      terminal table, HTML and CSV
+internal/cbom/        CycloneDX CBOM
 internal/scanner/     collector interface, runner, one package per collector
 rules/                built-in rules (YAML)
 testdata/repo/        sample project with one example per rule

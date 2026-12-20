@@ -35,6 +35,7 @@ type scanOptions struct {
 
 	out     string
 	formats []string
+	open    bool
 	failOn  string
 
 	concurrency int
@@ -48,6 +49,9 @@ func newScanCmd(exitCode *int) *cobra.Command {
 		Use:   "scan",
 		Short: "Scan code, files, TLS and SSH endpoints for cryptography",
 		Long: `Scan the given targets and write a CycloneDX 1.6 CBOM, an HTML report and a CSV.
+
+The HTML report opens in your browser when you run this from a terminal. Use
+--open=false to stop that. It never opens in CI.
 
 Only targets listed here are scanned. Network probes never authenticate.
 Repeat a flag to give it several targets.
@@ -80,11 +84,20 @@ Exit codes: 0 done, 1 a finding reached --fail-on, 2 the scan failed or was inco
 				return err
 			}
 			findings, scanErr := scanner.Run(cmd.Context(), jobs)
-			findings, unmatched := assess(findings, sc, time.Now())
+			now := time.Now()
+			findings, unmatched := assess(findings, sc, now)
 			if err := report.Table(cmd.OutOrStdout(), findings); err != nil {
 				return err
 			}
 			if err := printSummary(cmd.OutOrStdout(), findings, sc); err != nil {
+				return err
+			}
+			// Written even when the scan is incomplete: the reports say so.
+			result := report.Scan{Findings: findings, Settings: sc.Settings(), Targets: o.targets(), Time: now, Version: version}
+			if scanErr != nil {
+				result.Problem = scanErr.Error()
+			}
+			if err := o.writeReports(cmd, result); err != nil {
 				return err
 			}
 			if scanErr != nil {
@@ -110,6 +123,7 @@ Exit codes: 0 done, 1 a finding reached --fail-on, 2 the scan failed or was inco
 	f.StringVar(&o.rulesDir, "rules", "", "`directory` of code rules added to the built-in ones, replacing any with the same id")
 	f.StringVar(&o.out, "out", "pqc-report", "`directory` to write reports to")
 	f.StringSliceVar(&o.formats, "format", allFormats, "reports to write: cbom, html, csv")
+	f.BoolVar(&o.open, "open", true, "open the HTML report in a browser, when run from a terminal on a desktop")
 	f.StringVar(&o.failOn, "fail-on", "", "exit 1 if a finding is at or above this `level`: critical, high, medium, low")
 	f.IntVar(&o.concurrency, "concurrency", 16, "most network probes in flight at once")
 	f.Float64Var(&o.rate, "rate", 20, "most new network probes per second")
@@ -121,6 +135,9 @@ Exit codes: 0 done, 1 a finding reached --fail-on, 2 the scan failed or was inco
 // RiskUnscored when the flag wasn't given.
 func (o scanOptions) validate() (model.Risk, error) {
 	targets := slices.Concat(o.code, o.files, o.tls, o.ssh)
+	if o.out == "" {
+		return 0, errors.New("--out needs a directory")
+	}
 	if len(targets) == 0 {
 		return 0, errors.New("nothing to scan: give at least one of --code, --files, --tls or --ssh")
 	}

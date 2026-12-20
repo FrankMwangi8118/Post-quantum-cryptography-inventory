@@ -9,7 +9,7 @@ import (
 // flagAdvice is what to do about each classical problem.
 var flagAdvice = map[string]string{
 	FlagPlaintextKey:  "Treat this key as leaked: replace it, then keep the new one out of the repository and readable only by its service.",
-	FlagOldProtocol:   "Turn this version off. Allow TLS 1.2 and 1.3 only, or SSH 2 only.",
+	FlagOldProtocol:   "Turn off old protocol versions. Allow TLS 1.2 and 1.3 only, or SSH 2 only.",
 	FlagMD5:           "Replace MD5 with SHA-256. Reissue anything signed with it.",
 	FlagSHA1Signature: "Stop signing with SHA-1. Reissue with SHA-256 or better; on SSH, use rsa-sha2-256 or ssh-ed25519.",
 	FlagDES:           "Replace DES with AES-256-GCM and re-encrypt stored data.",
