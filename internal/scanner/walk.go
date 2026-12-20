@@ -20,6 +20,26 @@ var skipDirs = map[string]bool{
 	".venv": true, "venv": true, "site-packages": true, "__pycache__": true,
 }
 
+// buildDirs hold copies of files that are also in the source, when the folder
+// they're in has one of these build files.
+var buildDirs = map[string][]string{
+	"target": {"pom.xml", "Cargo.toml"},
+	"build":  {"build.gradle", "build.gradle.kts"},
+}
+
+func skipDir(path string) bool {
+	name := filepath.Base(path)
+	if skipDirs[name] {
+		return true
+	}
+	for _, file := range buildDirs[name] {
+		if _, err := os.Stat(filepath.Join(filepath.Dir(path), file)); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
 // File is a regular file met by Walk.
 type File struct {
 	Path  string // where to open it
@@ -73,7 +93,7 @@ func Walk(ctx context.Context, target string, maxSize int64, visit func(File) er
 			return nil
 		}
 		if d.IsDir() {
-			if p != root && skipDirs[d.Name()] {
+			if p != root && skipDir(p) {
 				return fs.SkipDir
 			}
 			return nil

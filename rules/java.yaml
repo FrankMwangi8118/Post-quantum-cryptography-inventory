@@ -13,5 +13,7 @@ rules:
   - { id: java-hash, languages: [java, kotlin], pattern: '\bMessageDigest\.getInstance\(\s*"([^"]+)"', algorithm_group: 1, what: hash }
   - { id: java-mac, languages: [java, kotlin], pattern: '\bMac\.getInstance\(\s*"([^"]+)"', algorithm_group: 1, what: message authentication }
   - { id: java-digestutils, languages: [java, kotlin], pattern: '\bDigestUtils\.(md5|sha1|sha256|sha384|sha512)(?:Hex)?\(', algorithm_group: 1, what: hash }
+  # Spring Security accepts only RS256 here unless told otherwise.
+  - { id: spring-jwt-decoder, languages: [java, kotlin], pattern: '\bNimbusJwtDecoder\.with(?:JwkSetUri|PublicKey)\(', algorithm: RS256, usage: signature, what: "token verification, RS256 unless set otherwise" }
   - { id: java-tls10, languages: [java, kotlin], pattern: '"TLSv1(?:\.0)?"', protocol: { name: TLS, version: "1.0" }, what: TLS version setting }
   - { id: java-tls11, languages: [java, kotlin], pattern: '"TLSv1\.1"', protocol: { name: TLS, version: "1.1" }, what: TLS version setting }

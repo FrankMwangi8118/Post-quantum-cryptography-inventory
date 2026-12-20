@@ -19,6 +19,9 @@ libraries:
   - { ecosystem: maven, name: "io.jsonwebtoken:*", what: token signing library }
   - { ecosystem: maven, name: "com.nimbusds:nimbus-jose-jwt", what: token signing library }
   - { ecosystem: maven, name: "com.auth0:java-jwt", what: token signing library }
+  - { ecosystem: maven, name: "org.springframework.security:spring-security-oauth2-jose", what: token verification library }
+  - { ecosystem: maven, name: "org.springframework.boot:spring-boot-starter-oauth2-resource-server", what: token verification library }
+  - { ecosystem: maven, name: "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server", what: token verification library }
   - { ecosystem: maven, name: "com.jcraft:jsch", what: "SSH library, no longer maintained" }
 
   - { ecosystem: npm, name: jsonwebtoken, what: token signing library }

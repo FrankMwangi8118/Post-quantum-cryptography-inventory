@@ -4,4 +4,4 @@ rules:
   - { id: pq-hybrid, languages: [any], pattern: '(?i)\b(X25519MLKEM768|SecP256r1MLKEM768|SecP384r1MLKEM1024)\b', algorithm_group: 1, usage: key-exchange, what: hybrid key exchange }
   - { id: pq-name, languages: [any], pattern: '(?i)["''](ML-?KEM-?(?:512|768|1024)|ML-?DSA-?(?:44|65|87)|SLH-DSA-(?:SHA2|SHAKE)-\d{3}[sf])["'']', algorithm_group: 1, what: post-quantum algorithm }
   # Git object IDs grow from 40 to 64 characters with SHA-256.
-  - { id: sha1-length-assumption, languages: [any], pattern: '(?i)\[(?:0-9a-f|a-f0-9|0-9a-fA-F|a-fA-F0-9)\]\{40\}|\blen\(\w*(?:sha|hash|commit)\w*\)\s*[!=]=\s*40\b|\b(?:sha|hash|commit)\w*\.length(?:\(\))?\s*[!=]==?\s*40\b|\b(?:VAR)?CHAR\(40\)', algorithm: SHA-1, what: assumes a 40-character hash }
+  - { id: sha1-length-assumption, languages: [any], pattern: '(?i)\[(?:0-9a-f|a-f0-9|0-9a-fA-F|a-fA-F0-9)\]\{40\}|\blen\(\w*(?:sha|hash|commit)\w*\)\s*[!=]=\s*40\b|\b(?:sha|hash|commit)\w*\.length(?:\(\))?\s*[!=]==?\s*40\b|(?:\bsha1?|_sha1?|hash|commit|digest|checksum|\bgit)(?:_?id)?s?\b[^,\n]{0,20}\b(?:VAR)?CHAR\(40\)', algorithm: SHA-1, what: assumes a 40-character hash }

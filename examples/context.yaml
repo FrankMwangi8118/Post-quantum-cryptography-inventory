@@ -1,0 +1,14 @@
+# Used for the sample report. Paths match as they appear in the findings.
+systems:
+  - match: { path: "repo/java/**" }
+    owner: team-payments
+    data_shelf_life_years: 7
+    exposure: internet
+  - match: { path: "repo/deploy/**" }
+    owner: team-platform
+    exposure: internet
+  - match: { path: "certs/**" }
+    owner: team-security
+defaults:
+  migration_years: 3
+  years_to_crqc: 10

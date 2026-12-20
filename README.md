@@ -6,23 +6,15 @@ Most inventories stop at "RSA found". This one ranks each finding by **how long 
 
 ## Status
 
-Early development. All the collectors and reports work. There is no packaged release yet, so build it from source.
+The first phase is complete: everything below works. It has been tested on fixtures, local servers, the Go source tree and one real Spring project, but not yet at scale.
 
-| Part | State |
-|---|---|
-| CLI, data model, concurrent scan runner | Done |
-| Classifier: algorithms, OIDs, broken-today flags, advice | Done |
-| Scoring and `context.yaml` | Done |
-| File collector: certificates, keys, keystores | Done |
-| Terminal table | Done |
-| Code and dependency collectors | Done |
-| TLS collector | Done |
-| SSH collector | Done |
-| CycloneDX 1.6 CBOM, HTML and CSV reports | Done |
+![The HTML report: counts by level, what to do, and a searchable list of findings](examples/report.png)
 
-## Build
+That report, its CSV and its CBOM are in [`examples/`](examples/).
 
-Needs Go 1.26 or later.
+## Install
+
+Build it from source with Go 1.26 or later:
 
 ```bash
 make build                    # writes bin/pqc-inventory
@@ -30,7 +22,7 @@ make build                    # writes bin/pqc-inventory
 ./bin/pqc-inventory scan --help
 ```
 
-## Usage
+## Quick start
 
 Try it on the test fixtures, or on any folder:
 
@@ -99,7 +91,7 @@ The same key has the same fingerprint wherever it's found, including inside an S
 
 Public root certificates are counted per algorithm instead of listed, and never go above `low` unless broken today. They're recognised by the usual Linux folders, or by a file holding 20 or more CA certificates. A company root added to one of those is counted with the rest.
 
-Not scanned: files over 10 MB (2 MB for code), and `.git`, `.hg`, `.svn`, `node_modules`, `vendor` and Python environment folders unless named as the target. Links to folders aren't followed.
+Not scanned: files over 10 MB (2 MB for code), and `.git`, `.hg`, `.svn`, `node_modules`, `vendor` Python environment folders, and Maven, Cargo and Gradle build output, unless named as the target. Links to folders aren't followed.
 
 ### Code collector
 
@@ -272,6 +264,8 @@ The output is a map of a system's weak points, so every collector has to follow 
 make test            # go test -race ./...
 make lint            # go vet and golangci-lint v2
 make -j3 check       # lint, tests, and cross-builds for Linux, macOS and Windows
+make examples        # rewrite the sample report
+make -j3 release     # archives for every platform and checksums, in dist/
 ```
 
 ```text
@@ -285,6 +279,7 @@ internal/report/      terminal table, HTML and CSV
 internal/cbom/        CycloneDX CBOM
 internal/scanner/     collector interface, runner, one package per collector
 rules/                built-in rules (YAML)
+examples/             sample report and context file
 testdata/repo/        sample project with one example per rule
 testdata/certs/       throwaway keys and certificates, made by go generate
 ```
@@ -297,6 +292,8 @@ type Scanner interface {
     Scan(ctx context.Context, target model.Target) ([]model.Finding, error)
 }
 ```
+
+To release, commit, tag the commit (`git tag v0.1.0`) and run `make -j3 release`. It refuses to build from uncommitted changes. The archives have SHA-256 checksums but aren't signed, so macOS and Windows may warn about a downloaded copy.
 
 The build must work with `CGO_ENABLED=0`, so cgo dependencies aren't accepted.
 
@@ -315,3 +312,4 @@ Code comments refer to these by number.
 | 0007 | Cap `weakened` at `low`, allow a minimum level per system, group public trust stores |
 | 0008 | Undescribed systems score `medium`, and assumed values are listed |
 | 0009 | Probe old TLS versions and ciphers with our own ClientHello instead of zcrypto |
+| 0010 | Build releases with the Makefile, not goreleaser |

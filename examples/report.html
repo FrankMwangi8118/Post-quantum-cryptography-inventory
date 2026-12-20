@@ -1,0 +1,3697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-rLpRvHySsqCGGCDrT8SX16ftIX&#43;4fRyDaST&#43;uV2rmUA='; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Cryptography inventory</title>
+<style>:root {
+  color-scheme: light dark;
+  --page: #fff; --raised: #f6f6f6; --line: #e2e2e2; --ink: #191919; --muted: #666; --focus: #257de0;
+  --critical: #dc3c3d; --high: #f18a59; --medium: #fbb315; --low: #84b9f3; --info: #b5b5b5;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --page: #191919; --raised: #242424; --line: #383838; --ink: #efefef; --muted: #9c9c9c; --focus: #338ced; --low: #338ced; --info: #777; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1200px; margin: 0 auto; padding: 40px 24px 80px; }
+h1 { margin: 0 0 4px; font-size: 26px; line-height: 1.2; }
+h2 { margin: 0 0 12px; font-size: 18px; }
+section { margin-top: 40px; }
+p { margin: 0 0 8px; max-width: 75ch; }
+code, pre { font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.muted { color: var(--muted); }
+.targets code { margin-right: 12px; }
+.number { font-variant-numeric: tabular-nums; }
+td.number, th.number { text-align: right; }
+.headline { margin: 32px 0 20px; font-size: 20px; }
+.problem { padding: 16px 20px; border: 1px solid var(--critical); border-radius: 8px; }
+.problem pre { margin: 8px 0 0; white-space: pre-wrap; }
+
+.tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; text-transform: capitalize; }
+.tag::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--info); }
+.tag.critical::before { background: var(--critical); }
+.tag.high::before { background: var(--high); }
+.tag.medium::before { background: var(--medium); }
+.tag.low::before { background: var(--low); }
+
+.levels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.level { display: flex; flex-direction: column; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); color: inherit; font: inherit; cursor: pointer; }
+.level:hover:enabled { border-color: var(--muted); }
+.level[aria-pressed="false"] { background: none; border-style: dashed; color: var(--muted); }
+.level:disabled { cursor: default; color: var(--muted); }
+.level .count { font-size: 28px; font-weight: 600; line-height: 1.2; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.fixes { margin: 0; padding: 0; list-style: none; }
+.fixes li { display: grid; grid-template-columns: 84px 1fr auto; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); align-items: start; }
+.fixes .tag { line-height: 22px; }
+
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
+.tools[hidden] { display: none; }
+input[type="search"] { flex: 0 1 380px; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--page); color: inherit; font: inherit; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; }
+#findings, .owners { width: 100%; }
+#findings { table-layout: fixed; min-width: 760px; }
+#findings th:nth-child(1) { width: 130px; }
+#findings th:nth-child(2) { width: 19%; }
+#findings th:nth-child(4) { width: 32%; }
+th, td { padding: 10px 16px 10px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+thead th { color: var(--muted); font-size: 13px; font-weight: 500; }
+.owners thead th { text-transform: capitalize; }
+tbody th { font-weight: 500; }
+.zero { color: var(--muted); }
+.score .number { float: right; margin-right: 12px; }
+.subject { font-weight: 500; }
+.where { font: 13px/1.7 ui-monospace, Menlo, Consolas, monospace; }
+th button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+th[aria-sort="descending"] button::after { content: " ↓"; }
+th[aria-sort="ascending"] button::after { content: " ↑"; }
+summary { cursor: pointer; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 10px 0 6px; font-size: 14px; }
+dt { color: var(--muted); }
+dd { margin: 0; }
+
+@media (max-width: 640px) {
+  main { padding: 24px 16px 48px; }
+  .levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fixes li { grid-template-columns: 1fr auto; }
+  .fixes li span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  dl { grid-template-columns: 1fr; gap: 0; }
+  dd { margin-bottom: 8px; }
+  /* Stack the findings: a four-column table doesn't fit. */
+  #findings { min-width: 0; }
+  #findings, #findings tbody, #findings tr, #findings td { display: block; width: auto; }
+  #findings thead { display: none; }
+  #findings tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  #findings tr[hidden] { display: none; }
+  #findings td { padding: 2px 0; border: 0; }
+  .score .number { float: none; }
+}
+@media print {
+  .tools { display: none; }
+  main { max-width: none; padding: 0; }
+  tr { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Cryptography inventory</h1>
+  <p class="muted">Scanned 20 December 2026, 13:05 UTC with pqc-inventory sample</p>
+  <p class="muted targets"><code>--code repo</code> <code>--files certs</code> </p>
+</header>
+
+
+
+
+<p class="headline"><strong>81 of 163</strong> findings use cryptography a quantum computer could break.</p>
+
+<div class="levels" role="group" aria-label="Show or hide levels">
+  <button type="button" class="level" data-level="critical" aria-pressed="true">
+    <span class="count">46</span>
+    <span class="tag critical">critical</span>
+  </button>
+  <button type="button" class="level" data-level="high" aria-pressed="true">
+    <span class="count">15</span>
+    <span class="tag high">high</span>
+  </button>
+  <button type="button" class="level" data-level="medium" aria-pressed="true">
+    <span class="count">46</span>
+    <span class="tag medium">medium</span>
+  </button>
+  <button type="button" class="level" data-level="low" aria-pressed="true">
+    <span class="count">26</span>
+    <span class="tag low">low</span>
+  </button>
+  <button type="button" class="level" data-level="info" aria-pressed="true">
+    <span class="count">30</span>
+    <span class="tag info">info</span>
+  </button>
+  
+</div>
+
+
+<section>
+  <h2>What to do</h2>
+  <ul class="fixes">
+    <li><span class="tag critical">critical</span><span>Treat this key as leaked: replace it, then keep the new one out of the repository and readable only by its service.</span><span class="muted number">6 findings</span></li>
+    <li><span class="tag critical">critical</span><span>Replace this key now with at least 3072 bits, or an elliptic curve. Plan the post-quantum move separately. Treat this key as leaked: replace it, then keep the new one out of the repository and readable only by its service.</span><span class="muted number">1 finding</span></li>
+    <li><span class="tag critical">critical</span><span>Stop signing with SHA-1. Reissue with SHA-256 or better; on SSH, use rsa-sha2-256 or ssh-ed25519.</span><span class="muted number">4 findings</span></li>
+    <li><span class="tag critical">critical</span><span>Replace 3DES with AES-256-GCM and re-encrypt stored data.</span><span class="muted number">7 findings</span></li>
+    <li><span class="tag critical">critical</span><span>Replace MD5 with SHA-256. Reissue anything signed with it.</span><span class="muted number">7 findings</span></li>
+    <li><span class="tag critical">critical</span><span>Turn off old protocol versions. Allow TLS 1.2 and 1.3 only, or SSH 2 only.</span><span class="muted number">14 findings</span></li>
+    <li><span class="tag critical">critical</span><span>Replace this key now with at least 3072 bits, or an elliptic curve. Plan the post-quantum move separately.</span><span class="muted number">5 findings</span></li>
+    <li><span class="tag critical">critical</span><span>Replace RC4 with AES-256-GCM or ChaCha20-Poly1305.</span><span class="muted number">2 findings</span></li>
+    <li><span class="tag high">high</span><span>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</span><span class="muted number">21 findings</span></li>
+    <li><span class="tag high">high</span><span>Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years.</span><span class="muted number">11 findings</span></li>
+    <li><span class="tag high">high</span><span>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</span><span class="muted number">27 findings</span></li>
+    <li><span class="tag medium">medium</span><span>Wrap data keys with ML-KEM-768, in a hybrid with the current algorithm, and re-wrap long-lived data.</span><span class="muted number">2 findings</span></li>
+    
+  </ul>
+</section>
+
+
+
+<section>
+  <h2>By owner</h2>
+  <div class="scroll"><table class="owners">
+    <thead><tr><th scope="col">Owner</th><th scope="col" class="number">critical</th><th scope="col" class="number">high</th><th scope="col" class="number">medium</th><th scope="col" class="number">low</th><th scope="col" class="number">info</th><th scope="col" class="number">Total</th></tr></thead>
+    <tbody>
+    <tr><th scope="row"><span class="muted">No owner</span></th><td class="number">26</td><td class="number zero">0</td><td class="number">37</td><td class="number">16</td><td class="number">23</td><td class="number">102</td></tr>
+    <tr><th scope="row">team-security</th><td class="number">8</td><td class="number">4</td><td class="number">9</td><td class="number">6</td><td class="number">1</td><td class="number">28</td></tr>
+    <tr><th scope="row">team-platform</th><td class="number">7</td><td class="number">6</td><td class="number zero">0</td><td class="number zero">0</td><td class="number">1</td><td class="number">14</td></tr>
+    <tr><th scope="row">team-payments</th><td class="number">5</td><td class="number">5</td><td class="number zero">0</td><td class="number">4</td><td class="number">5</td><td class="number">19</td></tr>
+    
+    </tbody>
+  </table></div>
+</section>
+
+
+<section>
+  <h2>Findings</h2>
+  <div class="tools" hidden>
+    <input type="search" id="search" placeholder="Search by name, file, host or owner" aria-label="Search findings">
+    <span id="shown" class="muted" role="status"></span>
+    <span class="muted">Click a level above to show or hide it, or a finding to see why and how to fix it.</span>
+  </div>
+  <div class="scroll"><table id="findings">
+    <thead><tr>
+      <th scope="col" data-sort="number" aria-sort="descending">Score</th>
+      <th scope="col" data-sort="text">Found</th>
+      <th scope="col">What</th>
+      <th scope="col" data-sort="text">Where</th>
+    </tr></thead>
+    <tbody>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">Ed25519</td>
+      <td><details>
+        <summary>private key, not encrypted</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: plaintext-private-key</dd>
+          <dt>Fix</dt><dd>Treat this key as leaked: replace it, then keep the new one out of the repository and readable only by its service.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          <dt>Weak today</dt><dd>plaintext-private-key</dd>
+          
+          <dt>Private key</dt><dd>Not encrypted, in a repository</dd>
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          
+          <dt>Public key SHA-256</dt><dd><code>465a5ff1720029442108d2df852e78537866fe68bd52472497e4642df939f399</code></dd>
+          <dt>ID</dt><dd><code>2cbb850c34366642</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/ed25519-pkcs8.TEST_ONLY.key:1</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">Ed25519</td>
+      <td><details>
+        <summary>SSH private key, not encrypted</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: plaintext-private-key</dd>
+          <dt>Fix</dt><dd>Treat this key as leaked: replace it, then keep the new one out of the repository and readable only by its service.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          <dt>Weak today</dt><dd>plaintext-private-key</dd>
+          
+          <dt>Private key</dt><dd>Not encrypted, in a repository</dd>
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          
+          <dt>Public key SHA-256</dt><dd><code>465a5ff1720029442108d2df852e78537866fe68bd52472497e4642df939f399</code></dd>
+          <dt>ID</dt><dd><code>c63d6e2f752985e9</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/id_ed25519.TEST_ONLY:1</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">EC P-256</td>
+      <td><details>
+        <summary>private key in PKCS#12 with no password</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: plaintext-private-key</dd>
+          <dt>Fix</dt><dd>Treat this key as leaked: replace it, then keep the new one out of the repository and readable only by its service.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          <dt>Weak today</dt><dd>plaintext-private-key</dd>
+          
+          <dt>Private key</dt><dd>Not encrypted, in a repository</dd>
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          
+          <dt>Public key SHA-256</dt><dd><code>93c948ebe7b43d3ec56e8c9f4c658b955cb5d392de2e64db5ec9d08ff2f29890</code></dd>
+          <dt>ID</dt><dd><code>b5a4989798cb149c</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/nopassword.TEST_ONLY.p12</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">EC P-256</td>
+      <td><details>
+        <summary>private key, not encrypted</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: plaintext-private-key</dd>
+          <dt>Fix</dt><dd>Treat this key as leaked: replace it, then keep the new one out of the repository and readable only by its service.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          <dt>Weak today</dt><dd>plaintext-private-key</dd>
+          
+          <dt>Private key</dt><dd>Not encrypted, in a repository</dd>
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          
+          <dt>Public key SHA-256</dt><dd><code>93c948ebe7b43d3ec56e8c9f4c658b955cb5d392de2e64db5ec9d08ff2f29890</code></dd>
+          <dt>ID</dt><dd><code>a4dbe5c724ec23f1</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/p256-pkcs8.TEST_ONLY.der</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">EC P-384</td>
+      <td><details>
+        <summary>private key, not encrypted</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: plaintext-private-key</dd>
+          <dt>Fix</dt><dd>Treat this key as leaked: replace it, then keep the new one out of the repository and readable only by its service.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          <dt>Weak today</dt><dd>plaintext-private-key</dd>
+          
+          <dt>Private key</dt><dd>Not encrypted, in a repository</dd>
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          
+          <dt>Public key SHA-256</dt><dd><code>038749dd660a9e91e05961c298ed6671c0dd6f30c08576bb49c525bfdd39ba73</code></dd>
+          <dt>ID</dt><dd><code>0d1beffe8152ec28</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/p384-sec1.TEST_ONLY.key:1</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">RSA-1024</td>
+      <td><details>
+        <summary>private key, not encrypted</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: key-under-2048, plaintext-private-key</dd>
+          <dt>Fix</dt><dd>Replace this key now with at least 3072 bits, or an elliptic curve. Plan the post-quantum move separately. Treat this key as leaked: replace it, then keep the new one out of the repository and readable only by its service.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          <dt>Weak today</dt><dd>key-under-2048, plaintext-private-key</dd>
+          
+          <dt>Private key</dt><dd>Not encrypted, in a repository</dd>
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          
+          <dt>Public key SHA-256</dt><dd><code>9084f3a97aadea2f2fbe590493ce5fce232aec6725c7ffa3c9c695a986aa5c51</code></dd>
+          <dt>ID</dt><dd><code>c72c7b9946ec642e</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/rsa1024-pkcs1.TEST_ONLY.key:1</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">RSA-2048</td>
+      <td><details>
+        <summary>private key, not encrypted</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: plaintext-private-key</dd>
+          <dt>Fix</dt><dd>Treat this key as leaked: replace it, then keep the new one out of the repository and readable only by its service.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          <dt>Weak today</dt><dd>plaintext-private-key</dd>
+          
+          <dt>Private key</dt><dd>Not encrypted, in a repository</dd>
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          
+          <dt>Public key SHA-256</dt><dd><code>aae493f7c9f92bcce62ef3b002caa11d68917751519ed649bdd9fa323746cb1e</code></dd>
+          <dt>ID</dt><dd><code>6ba8dc62bebb67f8</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/rsa2048-pkcs8.TEST_ONLY.key:1</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">RSA with SHA-1</td>
+      <td><details>
+        <summary>signature on the certificate for sha1.test</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: sha1-signature</dd>
+          <dt>Fix</dt><dd>Stop signing with SHA-1. Reissue with SHA-256 or better; on SSH, use rsa-sha2-256 or ssh-ed25519.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          <dt>Weak today</dt><dd>sha1-signature</dd>
+          <dt>Subject</dt><dd>CN=sha1.test</dd><dt>Issuer</dt><dd>CN=TEST ONLY Root CA</dd><dt>Valid</dt><dd>2026-12-19 to 2046-12-14</dd>
+          
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>a7b771e66a9038bd</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/sha1-signed.pem:1</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">3DES</td>
+      <td><details>
+        <summary>encryption</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: 3des</dd>
+          <dt>Fix</dt><dd>Replace 3DES with AES-256-GCM and re-encrypt stored data.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          <dt>Weak today</dt><dd>3des</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>97a244067c7e658c</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/c/crypto.c:10</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">MD5</td>
+      <td><details>
+        <summary>hash</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: md5</dd>
+          <dt>Fix</dt><dd>Replace MD5 with SHA-256. Reissue anything signed with it.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          <dt>Weak today</dt><dd>md5</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>0c27d085f79e6dfb</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/c/crypto.c:12</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">TLS 1.0</td>
+      <td><details>
+        <summary>TLS version setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: obsolete-protocol</dd>
+          <dt>Fix</dt><dd>Turn off old protocol versions. Allow TLS 1.2 and 1.3 only, or SSH 2 only.</dd>
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          <dt>Weak today</dt><dd>obsolete-protocol</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>44a8d33245666d1f</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/c/crypto.c:13</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">TLS 1.1</td>
+      <td><details>
+        <summary>TLS version setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: obsolete-protocol</dd>
+          <dt>Fix</dt><dd>Turn off old protocol versions. Allow TLS 1.2 and 1.3 only, or SSH 2 only.</dd>
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          <dt>Weak today</dt><dd>obsolete-protocol</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>63ba5eedef7a14be</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/c/crypto.c:14</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">RSA-1024</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: key-under-2048</dd>
+          <dt>Fix</dt><dd>Replace this key now with at least 3072 bits, or an elliptic curve. Plan the post-quantum move separately.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          <dt>Weak today</dt><dd>key-under-2048</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>5d980e62625a502e</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/csharp/Crypto.cs:2</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">MD5</td>
+      <td><details>
+        <summary>hash</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: md5</dd>
+          <dt>Fix</dt><dd>Replace MD5 with SHA-256. Reissue anything signed with it.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          <dt>Weak today</dt><dd>md5</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>11392ce3790b8e24</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/csharp/Crypto.cs:6</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">3DES</td>
+      <td><details>
+        <summary>encryption</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: 3des</dd>
+          <dt>Fix</dt><dd>Replace 3DES with AES-256-GCM and re-encrypt stored data.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          <dt>Weak today</dt><dd>3des</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>8454f136b73cb6cb</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/csharp/Crypto.cs:7</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">TLS 1.0</td>
+      <td><details>
+        <summary>TLS version setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: obsolete-protocol</dd>
+          <dt>Fix</dt><dd>Turn off old protocol versions. Allow TLS 1.2 and 1.3 only, or SSH 2 only.</dd>
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          <dt>Weak today</dt><dd>obsolete-protocol</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>a23be27fa41d616f</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/csharp/Crypto.cs:11</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">TLS 1.1</td>
+      <td><details>
+        <summary>TLS version setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: obsolete-protocol</dd>
+          <dt>Fix</dt><dd>Turn off old protocol versions. Allow TLS 1.2 and 1.3 only, or SSH 2 only.</dd>
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          <dt>Weak today</dt><dd>obsolete-protocol</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>e7d94ca5bc4e35d1</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/csharp/Crypto.cs:12</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">TLS 1.1</td>
+      <td><details>
+        <summary>TLS version setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: obsolete-protocol</dd>
+          <dt>Fix</dt><dd>Turn off old protocol versions. Allow TLS 1.2 and 1.3 only, or SSH 2 only.</dd>
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          <dt>Weak today</dt><dd>obsolete-protocol</dd>
+          
+          
+          <dt>Owner</dt><dd>team-platform</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>02d33ab1022f4a44</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/deploy/nginx.conf:1</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">TLS 1.0</td>
+      <td><details>
+        <summary>TLS version setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: obsolete-protocol</dd>
+          <dt>Fix</dt><dd>Turn off old protocol versions. Allow TLS 1.2 and 1.3 only, or SSH 2 only.</dd>
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          <dt>Weak today</dt><dd>obsolete-protocol</dd>
+          
+          
+          <dt>Owner</dt><dd>team-platform</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>3acd99310592824b</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/deploy/nginx.conf:1</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">3DES</td>
+      <td><details>
+        <summary>TLS cipher setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: 3des</dd>
+          <dt>Fix</dt><dd>Replace 3DES with AES-256-GCM and re-encrypt stored data.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          <dt>Weak today</dt><dd>3des</dd>
+          
+          
+          <dt>Owner</dt><dd>team-platform</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>c5f94822db7965e6</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/deploy/nginx.conf:2</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">RC4</td>
+      <td><details>
+        <summary>TLS cipher setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: rc4</dd>
+          <dt>Fix</dt><dd>Replace RC4 with AES-256-GCM or ChaCha20-Poly1305.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          <dt>Weak today</dt><dd>rc4</dd>
+          
+          
+          <dt>Owner</dt><dd>team-platform</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>32f37f191fa03e27</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/deploy/nginx.conf:2</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">RSA-1024</td>
+      <td><details>
+        <summary>SSH key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: key-under-2048</dd>
+          <dt>Fix</dt><dd>Replace this key now with at least 3072 bits, or an elliptic curve. Plan the post-quantum move separately.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          <dt>Weak today</dt><dd>key-under-2048</dd>
+          
+          
+          <dt>Owner</dt><dd>team-platform</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>e145871b3ab941a4</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/deploy/setup.sh:1</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">DH-1024</td>
+      <td><details>
+        <summary>SSH setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: key-under-2048</dd>
+          <dt>Fix</dt><dd>Replace this key now with at least 3072 bits, or an elliptic curve. Plan the post-quantum move separately.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          <dt>Weak today</dt><dd>key-under-2048</dd>
+          
+          
+          <dt>Owner</dt><dd>team-platform</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>b9543426037fc862</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/deploy/sshd_config:1</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">RSA with SHA-1</td>
+      <td><details>
+        <summary>SSH setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: sha1-signature</dd>
+          <dt>Fix</dt><dd>Stop signing with SHA-1. Reissue with SHA-256 or better; on SSH, use rsa-sha2-256 or ssh-ed25519.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          <dt>Weak today</dt><dd>sha1-signature</dd>
+          
+          
+          <dt>Owner</dt><dd>team-platform</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>a96e5079da6071b6</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/deploy/sshd_config:2</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">MD5</td>
+      <td><details>
+        <summary>hash</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: md5</dd>
+          <dt>Fix</dt><dd>Replace MD5 with SHA-256. Reissue anything signed with it.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          <dt>Weak today</dt><dd>md5</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>e3a8ca67b57b586f</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:15</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">RC4</td>
+      <td><details>
+        <summary>encryption</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: rc4</dd>
+          <dt>Fix</dt><dd>Replace RC4 with AES-256-GCM or ChaCha20-Poly1305.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          <dt>Weak today</dt><dd>rc4</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>b10a750f16aad880</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:19</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">3DES</td>
+      <td><details>
+        <summary>encryption</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: 3des</dd>
+          <dt>Fix</dt><dd>Replace 3DES with AES-256-GCM and re-encrypt stored data.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          <dt>Weak today</dt><dd>3des</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>ec41293234adbe42</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:20</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">TLS 1.0</td>
+      <td><details>
+        <summary>TLS version setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: obsolete-protocol</dd>
+          <dt>Fix</dt><dd>Turn off old protocol versions. Allow TLS 1.2 and 1.3 only, or SSH 2 only.</dd>
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          <dt>Weak today</dt><dd>obsolete-protocol</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>ebe6391bd74d5bd4</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:24</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">TLS 1.1</td>
+      <td><details>
+        <summary>TLS version setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: obsolete-protocol</dd>
+          <dt>Fix</dt><dd>Turn off old protocol versions. Allow TLS 1.2 and 1.3 only, or SSH 2 only.</dd>
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          <dt>Weak today</dt><dd>obsolete-protocol</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>01a711b2fc44ee15</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:25</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">MD5</td>
+      <td><details>
+        <summary>hash</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: md5</dd>
+          <dt>Fix</dt><dd>Replace MD5 with SHA-256. Reissue anything signed with it.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          <dt>Weak today</dt><dd>md5</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>823310711b3f7286</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:29</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">RSA with SHA-1</td>
+      <td><details>
+        <summary>signature</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: sha1-signature</dd>
+          <dt>Fix</dt><dd>Stop signing with SHA-1. Reissue with SHA-256 or better; on SSH, use rsa-sha2-256 or ssh-ed25519.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          <dt>Weak today</dt><dd>sha1-signature</dd>
+          
+          
+          <dt>Owner</dt><dd>team-payments</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>e60f2d5cced69b67</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/java/Crypto.java:13</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">3DES</td>
+      <td><details>
+        <summary>encryption</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: 3des</dd>
+          <dt>Fix</dt><dd>Replace 3DES with AES-256-GCM and re-encrypt stored data.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          <dt>Weak today</dt><dd>3des</dd>
+          
+          
+          <dt>Owner</dt><dd>team-payments</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>60693967f5a192ac</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/java/Crypto.java:15</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">MD5</td>
+      <td><details>
+        <summary>hash</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: md5</dd>
+          <dt>Fix</dt><dd>Replace MD5 with SHA-256. Reissue anything signed with it.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          <dt>Weak today</dt><dd>md5</dd>
+          
+          
+          <dt>Owner</dt><dd>team-payments</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>ccfdfbcda5f79749</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/java/Crypto.java:21</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">TLS 1.0</td>
+      <td><details>
+        <summary>TLS version setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: obsolete-protocol</dd>
+          <dt>Fix</dt><dd>Turn off old protocol versions. Allow TLS 1.2 and 1.3 only, or SSH 2 only.</dd>
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          <dt>Weak today</dt><dd>obsolete-protocol</dd>
+          
+          
+          <dt>Owner</dt><dd>team-payments</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>43ab10a5f285a00b</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/java/Crypto.java:22</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">TLS 1.1</td>
+      <td><details>
+        <summary>TLS version setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: obsolete-protocol</dd>
+          <dt>Fix</dt><dd>Turn off old protocol versions. Allow TLS 1.2 and 1.3 only, or SSH 2 only.</dd>
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          <dt>Weak today</dt><dd>obsolete-protocol</dd>
+          
+          
+          <dt>Owner</dt><dd>team-payments</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>622a3eb6bccd7987</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/java/Crypto.java:23</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">DH-1024</td>
+      <td><details>
+        <summary>key agreement</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: key-under-2048</dd>
+          <dt>Fix</dt><dd>Replace this key now with at least 3072 bits, or an elliptic curve. Plan the post-quantum move separately.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          <dt>Weak today</dt><dd>key-under-2048</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>cd826e20478e3284</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/js/crypto.js:5</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">RSA with SHA-1</td>
+      <td><details>
+        <summary>signature with an RSA or EC key</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: sha1-signature</dd>
+          <dt>Fix</dt><dd>Stop signing with SHA-1. Reissue with SHA-256 or better; on SSH, use rsa-sha2-256 or ssh-ed25519.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          <dt>Weak today</dt><dd>sha1-signature</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>58c9995dde860799</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/js/crypto.js:7</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">MD5</td>
+      <td><details>
+        <summary>hash</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: md5</dd>
+          <dt>Fix</dt><dd>Replace MD5 with SHA-256. Reissue anything signed with it.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          <dt>Weak today</dt><dd>md5</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>caeffd451b161cd4</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/js/crypto.js:8</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">TLS 1.0</td>
+      <td><details>
+        <summary>TLS version setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: obsolete-protocol</dd>
+          <dt>Fix</dt><dd>Turn off old protocol versions. Allow TLS 1.2 and 1.3 only, or SSH 2 only.</dd>
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          <dt>Weak today</dt><dd>obsolete-protocol</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>7c79db98d4f0d39f</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/js/crypto.js:12</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">TLS 1.1</td>
+      <td><details>
+        <summary>TLS version setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: obsolete-protocol</dd>
+          <dt>Fix</dt><dd>Turn off old protocol versions. Allow TLS 1.2 and 1.3 only, or SSH 2 only.</dd>
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          <dt>Weak today</dt><dd>obsolete-protocol</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>46c712554356277c</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/js/crypto.js:13</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">MD5</td>
+      <td><details>
+        <summary>hash</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: md5</dd>
+          <dt>Fix</dt><dd>Replace MD5 with SHA-256. Reissue anything signed with it.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          <dt>Weak today</dt><dd>md5</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>c7fd621b0e9f94b8</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/php/crypto.php:7</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">RSA-1024</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: key-under-2048</dd>
+          <dt>Fix</dt><dd>Replace this key now with at least 3072 bits, or an elliptic curve. Plan the post-quantum move separately.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          <dt>Weak today</dt><dd>key-under-2048</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>1241e7c5ccc0b8c8</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/crypto.py:6</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">3DES</td>
+      <td><details>
+        <summary>encryption</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: 3des</dd>
+          <dt>Fix</dt><dd>Replace 3DES with AES-256-GCM and re-encrypt stored data.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          <dt>Weak today</dt><dd>3des</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>6791b533e50553ef</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/crypto.py:14</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">3DES</td>
+      <td><details>
+        <summary>encryption</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: 3des</dd>
+          <dt>Fix</dt><dd>Replace 3DES with AES-256-GCM and re-encrypt stored data.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          <dt>Weak today</dt><dd>3des</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>54f023e5faffd30f</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/crypto.py:15</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">TLS 1.0</td>
+      <td><details>
+        <summary>TLS version setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: obsolete-protocol</dd>
+          <dt>Fix</dt><dd>Turn off old protocol versions. Allow TLS 1.2 and 1.3 only, or SSH 2 only.</dd>
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          <dt>Weak today</dt><dd>obsolete-protocol</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>069172f998f585fe</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/crypto.py:17</td>
+    </tr>
+    <tr data-level="critical">
+      <td class="score" data-value="100"><span class="tag critical">critical</span> <span class="number">100</span></td>
+      <td class="subject">TLS 1.1</td>
+      <td><details>
+        <summary>TLS version setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>broken today: obsolete-protocol</dd>
+          <dt>Fix</dt><dd>Turn off old protocol versions. Allow TLS 1.2 and 1.3 only, or SSH 2 only.</dd>
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          <dt>Weak today</dt><dd>obsolete-protocol</dd>
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>fc9e92ffc9388cb9</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/crypto.py:18</td>
+    </tr>
+    <tr data-level="high">
+      <td class="score" data-value="100"><span class="tag high">high</span> <span class="number">100</span></td>
+      <td class="subject">RSA-3072</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 7 years &#43; 3 to migrate, against 10 to a quantum computer; internet</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-payments</dd>
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years</dd>
+          
+          <dt>ID</dt><dd><code>2f891521f1fe288a</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/java/Crypto.java:4</td>
+    </tr>
+    <tr data-level="high">
+      <td class="score" data-value="100"><span class="tag high">high</span> <span class="number">100</span></td>
+      <td class="subject">EC P-256</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 7 years &#43; 3 to migrate, against 10 to a quantum computer; internet</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-payments</dd>
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years</dd>
+          
+          <dt>ID</dt><dd><code>2903fbcda837760b</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/java/Crypto.java:6</td>
+    </tr>
+    <tr data-level="high">
+      <td class="score" data-value="100"><span class="tag high">high</span> <span class="number">100</span></td>
+      <td class="subject">ECDH</td>
+      <td><details>
+        <summary>key agreement</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 7 years &#43; 3 to migrate, against 10 to a quantum computer; internet</dd>
+          <dt>Fix</dt><dd>Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-payments</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>6ee8e58b40addcfd</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/java/Crypto.java:16</td>
+    </tr>
+    <tr data-level="high">
+      <td class="score" data-value="80"><span class="tag high">high</span> <span class="number">80</span></td>
+      <td class="subject">RSA-3072</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; internet</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-platform</dd>
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, trust_lifetime_years</dd>
+          
+          <dt>ID</dt><dd><code>1e828e2baef200df</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/deploy/ci.yml:2</td>
+    </tr>
+    <tr data-level="high">
+      <td class="score" data-value="80"><span class="tag high">high</span> <span class="number">80</span></td>
+      <td class="subject">ECDH</td>
+      <td><details>
+        <summary>TLS cipher setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; internet</dd>
+          <dt>Fix</dt><dd>Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-platform</dd>
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years</dd>
+          
+          <dt>ID</dt><dd><code>c88e0fd620159630</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/deploy/nginx.conf:2</td>
+    </tr>
+    <tr data-level="high">
+      <td class="score" data-value="80"><span class="tag high">high</span> <span class="number">80</span></td>
+      <td class="subject">X25519</td>
+      <td><details>
+        <summary>TLS group setting</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; internet</dd>
+          <dt>Fix</dt><dd>Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-platform</dd>
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years</dd>
+          
+          <dt>ID</dt><dd><code>c0ebb3ca355a3fa1</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/deploy/nginx.conf:3</td>
+    </tr>
+    <tr data-level="high">
+      <td class="score" data-value="80"><span class="tag high">high</span> <span class="number">80</span></td>
+      <td class="subject">RSA-2048</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; internet</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-platform</dd>
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, trust_lifetime_years</dd>
+          
+          <dt>ID</dt><dd><code>b250723c1479de24</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/deploy/setup.sh:2</td>
+    </tr>
+    <tr data-level="high">
+      <td class="score" data-value="80"><span class="tag high">high</span> <span class="number">80</span></td>
+      <td class="subject">RSA-4096</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; internet</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-platform</dd>
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, trust_lifetime_years</dd>
+          
+          <dt>ID</dt><dd><code>a9e764598926577f</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/deploy/setup.sh:3</td>
+    </tr>
+    <tr data-level="high">
+      <td class="score" data-value="80"><span class="tag high">high</span> <span class="number">80</span></td>
+      <td class="subject">EC P-256</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; internet</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-platform</dd>
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, trust_lifetime_years</dd>
+          
+          <dt>ID</dt><dd><code>0648adf225d13554</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/deploy/setup.sh:4</td>
+    </tr>
+    <tr data-level="high">
+      <td class="score" data-value="80"><span class="tag high">high</span> <span class="number">80</span></td>
+      <td class="subject">ECDSA with SHA-384</td>
+      <td><details>
+        <summary>token signing</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; internet</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-payments</dd>
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years</dd>
+          
+          <dt>ID</dt><dd><code>635635ee8bcd84c4</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/java/Tokens.kt:1</td>
+    </tr>
+    <tr data-level="high">
+      <td class="score" data-value="80"><span class="tag high">high</span> <span class="number">80</span></td>
+      <td class="subject">RSA with SHA-256</td>
+      <td><details>
+        <summary>token verification, RS256 unless set otherwise</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; internet</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-payments</dd>
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years</dd>
+          
+          <dt>ID</dt><dd><code>3091ee79c778fc5f</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/java/Tokens.kt:2</td>
+    </tr>
+    <tr data-level="high">
+      <td class="score" data-value="70"><span class="tag high">high</span> <span class="number">70</span></td>
+      <td class="subject">RSA-4096</td>
+      <td><details>
+        <summary>certificate for TEST ONLY Root CA</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 19 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          <dt>Subject</dt><dd>CN=TEST ONLY Root CA</dd><dt>Issuer</dt><dd>CN=TEST ONLY Root CA</dd><dt>Valid</dt><dd>2026-01-01 to 2046-01-01</dd>
+          
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          <dt>Assumed</dt><dd>exposure</dd>
+          <dt>Public key SHA-256</dt><dd><code>ffefa079917f789d7b2607fbb6319f507a952a6e0d44c985c146b464a131477e</code></dd>
+          <dt>ID</dt><dd><code>c708772cc73394e7</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/chain.pem:20</td>
+    </tr>
+    <tr data-level="high">
+      <td class="score" data-value="70"><span class="tag high">high</span> <span class="number">70</span></td>
+      <td class="subject">RSA-4096</td>
+      <td><details>
+        <summary>certificate for TEST ONLY Root CA</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 19 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          <dt>Subject</dt><dd>CN=TEST ONLY Root CA</dd><dt>Issuer</dt><dd>CN=TEST ONLY Root CA</dd><dt>Valid</dt><dd>2026-01-01 to 2046-01-01</dd>
+          
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          <dt>Assumed</dt><dd>exposure</dd>
+          <dt>Public key SHA-256</dt><dd><code>ffefa079917f789d7b2607fbb6319f507a952a6e0d44c985c146b464a131477e</code></dd>
+          <dt>ID</dt><dd><code>3b3e3425d259e93c</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/nopassword.TEST_ONLY.p12</td>
+    </tr>
+    <tr data-level="high">
+      <td class="score" data-value="70"><span class="tag high">high</span> <span class="number">70</span></td>
+      <td class="subject">RSA-4096</td>
+      <td><details>
+        <summary>certificate for TEST ONLY Root CA</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 19 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          <dt>Subject</dt><dd>CN=TEST ONLY Root CA</dd><dt>Issuer</dt><dd>CN=TEST ONLY Root CA</dd><dt>Valid</dt><dd>2026-01-01 to 2046-01-01</dd>
+          
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          <dt>Assumed</dt><dd>exposure</dd>
+          <dt>Public key SHA-256</dt><dd><code>ffefa079917f789d7b2607fbb6319f507a952a6e0d44c985c146b464a131477e</code></dd>
+          <dt>ID</dt><dd><code>c1f13236a66106d2</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/root.der</td>
+    </tr>
+    <tr data-level="high">
+      <td class="score" data-value="70"><span class="tag high">high</span> <span class="number">70</span></td>
+      <td class="subject">RSA-2048</td>
+      <td><details>
+        <summary>certificate for sha1.test</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 20 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          <dt>Subject</dt><dd>CN=sha1.test</dd><dt>Issuer</dt><dd>CN=TEST ONLY Root CA</dd><dt>Valid</dt><dd>2026-12-19 to 2046-12-14</dd>
+          
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          <dt>Assumed</dt><dd>exposure</dd>
+          <dt>Public key SHA-256</dt><dd><code>7cf90a73517fcbbdfe3f42283c57bd016315fa31f19bf2dba04ab4c7871860b9</code></dd>
+          <dt>ID</dt><dd><code>3fbdb2c8889a0700</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/sha1-signed.pem:1</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSA-2048</td>
+      <td><details>
+        <summary>authorized SSH key</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          <dt>Public key SHA-256</dt><dd><code>aae493f7c9f92bcce62ef3b002caa11d68917751519ed649bdd9fa323746cb1e</code></dd>
+          <dt>ID</dt><dd><code>dcca50d8f491100e</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/authorized_keys:2</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">EC P-256</td>
+      <td><details>
+        <summary>authorized SSH key</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          <dt>Public key SHA-256</dt><dd><code>93c948ebe7b43d3ec56e8c9f4c658b955cb5d392de2e64db5ec9d08ff2f29890</code></dd>
+          <dt>ID</dt><dd><code>7692c82f7c6b3dd0</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/authorized_keys:3</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">Ed25519</td>
+      <td><details>
+        <summary>SSH public key</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          <dt>Public key SHA-256</dt><dd><code>465a5ff1720029442108d2df852e78537866fe68bd52472497e4642df939f399</code></dd>
+          <dt>ID</dt><dd><code>78dd07e3abd227b6</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/id_ed25519.pub:1</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSA-2048</td>
+      <td><details>
+        <summary>SSH private key, encrypted</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          <dt>Private key</dt><dd>Encrypted, in a repository</dd>
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          <dt>Public key SHA-256</dt><dd><code>aae493f7c9f92bcce62ef3b002caa11d68917751519ed649bdd9fa323746cb1e</code></dd>
+          <dt>ID</dt><dd><code>66d773304def0c2c</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/id_rsa_encrypted.TEST_ONLY:1</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">EC P-384</td>
+      <td><details>
+        <summary>SSH host key</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          <dt>Public key SHA-256</dt><dd><code>038749dd660a9e91e05961c298ed6671c0dd6f30c08576bb49c525bfdd39ba73</code></dd>
+          <dt>ID</dt><dd><code>1606a611662e0101</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/known_hosts:1</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">Ed25519</td>
+      <td><details>
+        <summary>SSH host key</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          <dt>Public key SHA-256</dt><dd><code>465a5ff1720029442108d2df852e78537866fe68bd52472497e4642df939f399</code></dd>
+          <dt>ID</dt><dd><code>d0e3ec79edcc15e3</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/known_hosts:2</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">EC P-384</td>
+      <td><details>
+        <summary>certificate request for csr.test</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          <dt>Public key SHA-256</dt><dd><code>038749dd660a9e91e05961c298ed6671c0dd6f30c08576bb49c525bfdd39ba73</code></dd>
+          <dt>ID</dt><dd><code>c3b2ca1a94ea93f1</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/request.csr:1</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSA</td>
+      <td><details>
+        <summary>private key, encrypted</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          <dt>Private key</dt><dd>Encrypted, in a repository</dd>
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>020afce8c616dc38</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/rsa2048-legacy-encrypted.TEST_ONLY.key:1</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSA-2048</td>
+      <td><details>
+        <summary>public key</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, trust_lifetime_years, exposure</dd>
+          <dt>Public key SHA-256</dt><dd><code>aae493f7c9f92bcce62ef3b002caa11d68917751519ed649bdd9fa323746cb1e</code></dd>
+          <dt>ID</dt><dd><code>9c923b115bbdf8e5</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/rsa2048.pub.pem:1</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSA-2048</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>a560e875aa834be2</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/c/crypto.c:3</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">EC P-256</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>43e49387bd90d37a</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/c/crypto.c:4</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">EC P-521</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>cc88e0be1add1c18</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/c/crypto.c:5</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">ECDSA</td>
+      <td><details>
+        <summary>signature</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>071e6001295eea93</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/c/crypto.c:6</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">ECDH</td>
+      <td><details>
+        <summary>key agreement</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>d6c9b607ead2e406</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/c/crypto.c:7</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">DH</td>
+      <td><details>
+        <summary>key agreement</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>eaae7c818199c485</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/c/crypto.c:8</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSA-2048</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>6d0bc894f599ecd5</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/csharp/Crypto.cs:1</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">ECDSA P-256</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>56088bb75129bcb0</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/csharp/Crypto.cs:3</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">ECDH P-384</td>
+      <td><details>
+        <summary>key agreement</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>3284c7c997054f19</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/csharp/Crypto.cs:4</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSA with SHA-256</td>
+      <td><details>
+        <summary>token signing</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>d451c782ca8c3025</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/csharp/Crypto.cs:9</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSA-2048</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>0b4c5c7180bc70d7</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:5</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSA</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>a325125d51d15d46</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:6</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSA</td>
+      <td><details>
+        <summary>public-key encryption</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Wrap data keys with ML-KEM-768, in a hybrid with the current algorithm, and re-wrap long-lived data.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>3bda6e66a761f1e2</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:7</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSA</td>
+      <td><details>
+        <summary>signature</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>531ad8d4b87b913f</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:8</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">DSA</td>
+      <td><details>
+        <summary>signature</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>ae9fa68944ee3c80</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:9</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">ECDSA P-256</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>6fad5399e9aac715</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:10</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">ECDSA</td>
+      <td><details>
+        <summary>signature</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>7cd05c0cfa1cb4f0</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:11</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">Ed25519</td>
+      <td><details>
+        <summary>signature</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>04ebe3502ddbfe35</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:12</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">ECDH P-384</td>
+      <td><details>
+        <summary>key agreement</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>37c5d2788232f723</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:13</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">X25519</td>
+      <td><details>
+        <summary>key agreement</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>e405dde790c14aa7</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:14</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSA with SHA-256</td>
+      <td><details>
+        <summary>token signing</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>4ab7d7b3eb2fcda0</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:27</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSA-4096</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>7f113a4b063ca0aa</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/js/crypto.js:1</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">ECDH secp256k1</td>
+      <td><details>
+        <summary>key agreement</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>f1e4f65a8f6f673e</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/js/crypto.js:4</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSA with SHA-256</td>
+      <td><details>
+        <summary>signature with an RSA or EC key</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>860402b8fedc1b7e</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/js/crypto.js:6</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">ECDSA P-256</td>
+      <td><details>
+        <summary>Web Crypto call</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>a5cb71123bb2653c</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/js/web.ts:1</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSA-2048</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>c050825ee18369bf</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/php/crypto.php:2</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">EC P-384</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>6c57a262f1d2106d</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/php/crypto.php:3</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSA</td>
+      <td><details>
+        <summary>signature with an RSA or EC key</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>b60a63a6a1dfa073</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/php/crypto.php:4</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSA</td>
+      <td><details>
+        <summary>public-key encryption</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Wrap data keys with ML-KEM-768, in a hybrid with the current algorithm, and re-wrap long-lived data.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>08f5866345835080</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/php/crypto.php:5</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSA-2048</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>95a33e3059ce8d52</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/crypto.py:2</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">EC P-384</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>12366ba84e6d5e88</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/crypto.py:7</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">ECDSA</td>
+      <td><details>
+        <summary>signature</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>4b12f11245a1deb7</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/crypto.py:8</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">ECDH</td>
+      <td><details>
+        <summary>key agreement</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>cf924ed514f1c64e</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/crypto.py:9</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">X25519</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>a87a732db0a31621</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/crypto.py:10</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSASSA-PSS with SHA-256</td>
+      <td><details>
+        <summary>token signing</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>19ed3ed998b57ebf</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/crypto.py:20</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">RSA-2048</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>21d9e154667811a5</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/ruby/crypto.rb:1</td>
+    </tr>
+    <tr data-level="medium">
+      <td class="score" data-value="56"><span class="tag medium">medium</span> <span class="number">56</span></td>
+      <td class="subject">EC P-256</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>If this key protects secrets: Use ML-KEM-768 in a hybrid with X25519, starting with data that must stay secret for years. If it signs: Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>3b3f598681bfe049</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/ruby/crypto.rb:2</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="30"><span class="tag low">low</span> <span class="number">30</span></td>
+      <td class="subject">AES</td>
+      <td><details>
+        <summary>encryption</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 7 years &#43; 3 to migrate, against 10 to a quantum computer; internet; weakened is capped at low</dd>
+          <dt>Fix</dt><dd>Check the key size. AES-256 needs no change.</dd>
+          <dt>Quantum</dt><dd>Unknown</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-payments</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>1ee5d04d2a9d4e32</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/java/Crypto.java:14</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="30"><span class="tag low">low</span> <span class="number">30</span></td>
+      <td class="subject">AES-128</td>
+      <td><details>
+        <summary>key generation</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 7 years &#43; 3 to migrate, against 10 to a quantum computer; internet; weakened is capped at low</dd>
+          <dt>Fix</dt><dd>Prefer AES-256 for new work. AES-128 is still approved, so this isn&#39;t urgent.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-payments</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>a400a696b7919329</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/java/Crypto.java:17</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="28"><span class="tag low">low</span> <span class="number">28</span></td>
+      <td class="subject">EC P-256</td>
+      <td><details>
+        <summary>certificate for leaf.test</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 1 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          <dt>Subject</dt><dd>CN=leaf.test</dd><dt>Issuer</dt><dd>CN=TEST ONLY Root CA</dd><dt>Valid</dt><dd>2026-01-01 to 2028-01-01</dd>
+          
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          <dt>Assumed</dt><dd>exposure</dd>
+          <dt>Public key SHA-256</dt><dd><code>93c948ebe7b43d3ec56e8c9f4c658b955cb5d392de2e64db5ec9d08ff2f29890</code></dd>
+          <dt>ID</dt><dd><code>eacd6af97e241c54</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/chain.pem:1</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="28"><span class="tag low">low</span> <span class="number">28</span></td>
+      <td class="subject">RSA with SHA-256</td>
+      <td><details>
+        <summary>signature on the certificate for leaf.test</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 1 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          <dt>Subject</dt><dd>CN=leaf.test</dd><dt>Issuer</dt><dd>CN=TEST ONLY Root CA</dd><dt>Valid</dt><dd>2026-01-01 to 2028-01-01</dd>
+          
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          <dt>Assumed</dt><dd>exposure</dd>
+          
+          <dt>ID</dt><dd><code>e9acf7e7d9068a1b</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/chain.pem:1</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="28"><span class="tag low">low</span> <span class="number">28</span></td>
+      <td class="subject">EC P-256</td>
+      <td><details>
+        <summary>certificate for leaf.test</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 1 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          <dt>Subject</dt><dd>CN=leaf.test</dd><dt>Issuer</dt><dd>CN=TEST ONLY Root CA</dd><dt>Valid</dt><dd>2026-01-01 to 2028-01-01</dd>
+          
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          <dt>Assumed</dt><dd>exposure</dd>
+          <dt>Public key SHA-256</dt><dd><code>93c948ebe7b43d3ec56e8c9f4c658b955cb5d392de2e64db5ec9d08ff2f29890</code></dd>
+          <dt>ID</dt><dd><code>c3c8311c9af346aa</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/nopassword.TEST_ONLY.p12</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="28"><span class="tag low">low</span> <span class="number">28</span></td>
+      <td class="subject">RSA with SHA-256</td>
+      <td><details>
+        <summary>signature on the certificate for leaf.test</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 1 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Plan a move to ML-DSA, or SLH-DSA for long-lived roots and firmware. Make the algorithm configurable first.</dd>
+          <dt>Quantum</dt><dd>Broken by a quantum computer</dd>
+          
+          <dt>Subject</dt><dd>CN=leaf.test</dd><dt>Issuer</dt><dd>CN=TEST ONLY Root CA</dd><dt>Valid</dt><dd>2026-01-01 to 2028-01-01</dd>
+          
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          <dt>Assumed</dt><dd>exposure</dd>
+          
+          <dt>ID</dt><dd><code>92d8fa562e478025</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/nopassword.TEST_ONLY.p12</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="24"><span class="tag low">low</span> <span class="number">24</span></td>
+      <td class="subject">SHA-1</td>
+      <td><details>
+        <summary>hash</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; internet</dd>
+          <dt>Fix</dt><dd>Use SHA-256 or better, and check for code that assumes the old hash length.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-payments</dd>
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years</dd>
+          
+          <dt>ID</dt><dd><code>d780f314c2350d85</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/java/Crypto.java:19</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="17"><span class="tag low">low</span> <span class="number">17</span></td>
+      <td class="subject">AES-128</td>
+      <td><details>
+        <summary>encryption</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Prefer AES-256 for new work. AES-128 is still approved, so this isn&#39;t urgent.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>8890452cfdcbc81b</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/c/crypto.c:9</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="17"><span class="tag low">low</span> <span class="number">17</span></td>
+      <td class="subject">SHA-1</td>
+      <td><details>
+        <summary>hash</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Use SHA-256 or better, and check for code that assumes the old hash length.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>9651c7026ae0023b</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/c/crypto.c:11</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="17"><span class="tag low">low</span> <span class="number">17</span></td>
+      <td class="subject">SHA-1</td>
+      <td><details>
+        <summary>hash</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Use SHA-256 or better, and check for code that assumes the old hash length.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>ef841739d6d09412</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/csharp/Crypto.cs:5</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="17"><span class="tag low">low</span> <span class="number">17</span></td>
+      <td class="subject">AES-GCM</td>
+      <td><details>
+        <summary>encryption</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Check the key size. AES-256 needs no change.</dd>
+          <dt>Quantum</dt><dd>Unknown</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>91b144dbc1fe1532</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/csharp/Crypto.cs:8</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="17"><span class="tag low">low</span> <span class="number">17</span></td>
+      <td class="subject">SHA-1</td>
+      <td><details>
+        <summary>assumes a 40-character hash</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Use SHA-256 or better, and check for code that assumes the old hash length.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>7f3c9c39a316e3d5</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/db/schema.sql:1</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="17"><span class="tag low">low</span> <span class="number">17</span></td>
+      <td class="subject">SHA-1</td>
+      <td><details>
+        <summary>assumes a 40-character hash</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Use SHA-256 or better, and check for code that assumes the old hash length.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>b5aa03b75a0752e8</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/db/schema.sql:4</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="17"><span class="tag low">low</span> <span class="number">17</span></td>
+      <td class="subject">AES</td>
+      <td><details>
+        <summary>encryption</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Check the key size. AES-256 needs no change.</dd>
+          <dt>Quantum</dt><dd>Unknown</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>7be7c06091dc00c7</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:18</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="17"><span class="tag low">low</span> <span class="number">17</span></td>
+      <td class="subject">AES</td>
+      <td><details>
+        <summary>CryptoJS call</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Check the key size. AES-256 needs no change.</dd>
+          <dt>Quantum</dt><dd>Unknown</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>ca7891f18df909e7</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/js/crypto.js:11</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="17"><span class="tag low">low</span> <span class="number">17</span></td>
+      <td class="subject">SHA-1</td>
+      <td><details>
+        <summary>assumes a 40-character hash</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Use SHA-256 or better, and check for code that assumes the old hash length.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>f2fa7dfe3fc7fb9c</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/js/crypto.js:15</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="17"><span class="tag low">low</span> <span class="number">17</span></td>
+      <td class="subject">AES-GCM-128</td>
+      <td><details>
+        <summary>Web Crypto call</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Prefer AES-256 for new work. AES-128 is still approved, so this isn&#39;t urgent.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>69166816c44c1891</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/js/web.ts:2</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="17"><span class="tag low">low</span> <span class="number">17</span></td>
+      <td class="subject">HMAC-SHA-1</td>
+      <td><details>
+        <summary>message authentication</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Move to HMAC-SHA-256 at the next key rotation.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>22dffdd669245cf9</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/php/crypto.php:9</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="17"><span class="tag low">low</span> <span class="number">17</span></td>
+      <td class="subject">SHA-1</td>
+      <td><details>
+        <summary>hash</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Use SHA-256 or better, and check for code that assumes the old hash length.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>5ebb4d49dc5579f2</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/crypto.py:11</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="17"><span class="tag low">low</span> <span class="number">17</span></td>
+      <td class="subject">SHA-1</td>
+      <td><details>
+        <summary>assumes a 40-character hash</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Use SHA-256 or better, and check for code that assumes the old hash length.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>a0711730346b1b68</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/crypto.py:21</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="17"><span class="tag low">low</span> <span class="number">17</span></td>
+      <td class="subject">SHA-1</td>
+      <td><details>
+        <summary>hash</summary>
+        <dl>
+          <dt>Why this level</dt><dd>trusted for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Use SHA-256 or better, and check for code that assumes the old hash length.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>trust_lifetime_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>a42cadc4e6c98430</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/ruby/crypto.rb:3</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="17"><span class="tag low">low</span> <span class="number">17</span></td>
+      <td class="subject">AES-GCM-128</td>
+      <td><details>
+        <summary>encryption</summary>
+        <dl>
+          <dt>Why this level</dt><dd>secret for 5 years &#43; 3 to migrate, against 10 to a quantum computer; partner</dd>
+          <dt>Fix</dt><dd>Prefer AES-256 for new work. AES-128 is still approved, so this isn&#39;t urgent.</dd>
+          <dt>Quantum</dt><dd>Weakened by a quantum computer</dd>
+          
+          
+          
+          
+          
+          <dt>Assumed</dt><dd>data_shelf_life_years, exposure</dd>
+          
+          <dt>ID</dt><dd><code>2aa45d05d46bbeff</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/ruby/crypto.rb:4</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="0"><span class="tag low">low</span> <span class="number">0</span></td>
+      <td class="subject">unknown</td>
+      <td><details>
+        <summary>Java keystore (JKS), contents not inspected</summary>
+        <dl>
+          <dt>Why this level</dt><dd>algorithm unknown, ask the owner</dd>
+          <dt>Fix</dt><dd>Ask the owner which algorithm this is.</dd>
+          <dt>Quantum</dt><dd>Unknown</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>154b1febcd1c3677</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/keystore.jks</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="0"><span class="tag low">low</span> <span class="number">0</span></td>
+      <td class="subject">unknown</td>
+      <td><details>
+        <summary>PKCS#12 keystore, password-protected, contents not inspected</summary>
+        <dl>
+          <dt>Why this level</dt><dd>algorithm unknown, ask the owner</dd>
+          <dt>Fix</dt><dd>Ask the owner which algorithm this is.</dd>
+          <dt>Quantum</dt><dd>Unknown</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>d96402b98598c502</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/password.TEST_ONLY.p12</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="0"><span class="tag low">low</span> <span class="number">0</span></td>
+      <td class="subject">go 1.22</td>
+      <td><details>
+        <summary>Go version and its crypto defaults</summary>
+        <dl>
+          <dt>Why this level</dt><dd>too old for ML-KEM</dd>
+          <dt>Fix</dt><dd>Upgrade to 1.24 or later, the first version with ML-KEM.</dd>
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>b16bd8d08a70c47f</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/go.mod:3</td>
+    </tr>
+    <tr data-level="low">
+      <td class="score" data-value="0"><span class="tag low">low</span> <span class="number">0</span></td>
+      <td class="subject">org.bouncycastle:bcprov-jdk18on 1.70</td>
+      <td><details>
+        <summary>Java crypto library</summary>
+        <dl>
+          <dt>Why this level</dt><dd>too old for ML-KEM</dd>
+          <dt>Fix</dt><dd>Upgrade to 1.79 or later, the first version with ML-KEM.</dd>
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-payments</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>db08d318ee5a6142</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/java/pom.xml:4</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">ML-DSA-65</td>
+      <td><details>
+        <summary>certificate for mldsa.test</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Post-quantum</dd>
+          
+          <dt>Subject</dt><dd>CN=mldsa.test</dd><dt>Issuer</dt><dd>CN=mldsa.test</dd><dt>Valid</dt><dd>2026-12-19 to 2046-12-14</dd>
+          
+          <dt>Owner</dt><dd>team-security</dd>
+          
+          
+          <dt>Public key SHA-256</dt><dd><code>53e878ea18e5bd809c80e68967a376ed60e18dc4b2030e8826de09e20968c4f7</code></dd>
+          <dt>ID</dt><dd><code>98a4555d3de9f810</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">certs/mldsa65.pem:1</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">ML-KEM-768</td>
+      <td><details>
+        <summary>post-quantum key</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Post-quantum</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>5fdf0e6f4305a6bd</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/csharp/Crypto.cs:10</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">X25519MLKEM768</td>
+      <td><details>
+        <summary>hybrid key exchange</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Post-quantum</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-platform</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>6ae5a092efd81f6e</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/deploy/nginx.conf:3</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">SHA-256</td>
+      <td><details>
+        <summary>hash</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Strong enough as it is</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>636a9f00055d635f</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:16</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">SHA-384</td>
+      <td><details>
+        <summary>hash</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Strong enough as it is</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>13747be34210d5a0</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:17</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">ChaCha20-Poly1305</td>
+      <td><details>
+        <summary>encryption</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Strong enough as it is</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>4862754e71bae8f0</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:21</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">ML-KEM-768</td>
+      <td><details>
+        <summary>key encapsulation</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Post-quantum</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>76146b911956b2d9</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:22</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">ML-DSA-65</td>
+      <td><details>
+        <summary>signature</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Post-quantum</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>c3f08daa632fa4f3</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/crypto.go:23</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">github.com/golang-jwt/jwt/v5 v5.2.1</td>
+      <td><details>
+        <summary>token signing library</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>46dd26ba8a8ae60f</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/go.mod:9</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">golang.org/x/crypto v0.31.0</td>
+      <td><details>
+        <summary>Go crypto library</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>8f4f2e4a07917c41</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/go/go.mod:10</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">HMAC-SHA-256</td>
+      <td><details>
+        <summary>message authentication</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Strong enough as it is</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-payments</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>b314bb3c60c2ecd6</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/java/Crypto.java:20</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">ML-DSA-65</td>
+      <td><details>
+        <summary>post-quantum algorithm</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Post-quantum</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-payments</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>d76b44b303227ece</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/java/Crypto.java:25</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">org.bouncycastle:bcprov-jdk18on 1.80</td>
+      <td><details>
+        <summary>Java crypto library</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-payments</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>47c9d876d24dac40</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/java/build.gradle:3</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">com.auth0:java-jwt 4.4.0</td>
+      <td><details>
+        <summary>token signing library</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-payments</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>1da94a7753ab8de8</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/java/build.gradle:4</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">io.jsonwebtoken:jjwt-api</td>
+      <td><details>
+        <summary>token signing library</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          
+          
+          
+          <dt>Owner</dt><dd>team-payments</dd>
+          
+          
+          
+          <dt>ID</dt><dd><code>55f1b8f03438c1eb</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/java/pom.xml:10</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">HMAC-SHA-256</td>
+      <td><details>
+        <summary>message authentication</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Strong enough as it is</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>3798d86d1e8a14e5</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/js/crypto.js:9</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">AES-256</td>
+      <td><details>
+        <summary>encryption</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Strong enough as it is</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>4289d020dd447016</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/js/crypto.js:10</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">jsonwebtoken ^9.0.2</td>
+      <td><details>
+        <summary>token signing library</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>b5bfacd3f0f6aeb6</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/js/package.json:5</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">@noble/curves 1.4.0</td>
+      <td><details>
+        <summary>JavaScript crypto library</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>660385fb8a9da4bf</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/js/package.json:7</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">X25519MLKEM768</td>
+      <td><details>
+        <summary>hybrid key exchange</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Post-quantum</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>f2578db9228e9b74</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/js/web.ts:3</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">AES-256</td>
+      <td><details>
+        <summary>encryption</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Strong enough as it is</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>8d5e507bfd077b1f</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/php/crypto.php:6</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">SHA-256</td>
+      <td><details>
+        <summary>hash</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Strong enough as it is</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>2c92a2428f0295ca</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/php/crypto.php:8</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">SHA3-256</td>
+      <td><details>
+        <summary>hash</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Strong enough as it is</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>eece14711fa9415b</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/crypto.py:12</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">SHA-256</td>
+      <td><details>
+        <summary>hash</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Strong enough as it is</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>74e0596ad76fb0c9</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/crypto.py:13</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">ML-KEM-768</td>
+      <td><details>
+        <summary>post-quantum key</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Post-quantum</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>10bee9c3754f9957</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/crypto.py:16</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">pycryptodome &gt;=3.20</td>
+      <td><details>
+        <summary>Python crypto library</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>a250e31d6127bf33</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/pyproject.toml:4</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">paramiko ^3.4</td>
+      <td><details>
+        <summary>SSH library</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>634214cbf533e811</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/pyproject.toml:10</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">pynacl 1.5.0</td>
+      <td><details>
+        <summary>Curve25519 library</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>862985d177e493e6</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/pyproject.toml:11</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">cryptography 42.0.5</td>
+      <td><details>
+        <summary>Python crypto library</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>53a25e23b140487c</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/requirements.txt:3</td>
+    </tr>
+    <tr data-level="info">
+      <td class="score" data-value="0"><span class="tag info">info</span> <span class="number">0</span></td>
+      <td class="subject">pyjwt &gt;=2.8</td>
+      <td><details>
+        <summary>token signing library</summary>
+        <dl>
+          
+          
+          <dt>Quantum</dt><dd>Doesn&#39;t apply</dd>
+          
+          
+          
+          
+          
+          
+          
+          <dt>ID</dt><dd><code>a7ed9758bbd37ad8</code></dd>
+        </dl>
+      </details></td>
+      <td class="where">repo/python/requirements.txt:4</td>
+    </tr>
+    
+    </tbody>
+  </table></div>
+</section>
+
+
+<section>
+  <h2>How this was scored</h2>
+  <p>The score compares how long your data has to stay secret, plus how long a fix takes, with when a quantum computer might exist. <strong>80 of 163</strong> findings rely on a value nobody supplied. Set your own in a context file, with <code>--context</code>.</p>
+  <table class="settings">
+    <thead><tr><th scope="col">Default setting</th><th scope="col" class="number">Value</th><th scope="col">Source</th></tr></thead>
+    <tbody>
+    <tr><td><code>years_to_crqc</code></td><td class="number">10</td><td>Yours</td></tr>
+    <tr><td><code>migration_years</code></td><td class="number">3</td><td>Yours</td></tr>
+    <tr><td><code>data_shelf_life_years</code></td><td class="number">5</td><td>Assumed</td></tr>
+    <tr><td><code>trust_lifetime_years</code></td><td class="number">5</td><td>Assumed</td></tr>
+    <tr><td><code>exposure</code></td><td class="number">partner</td><td>Assumed</td></tr>
+    
+    </tbody>
+  </table>
+</section>
+</main>
+<script>// The page is complete without this: it only adds filtering and sorting.
+(() => {
+  const table = document.getElementById("findings");
+  if (!table) return;
+  const body = table.tBodies[0];
+  const rows = [...body.rows].map((el) => ({ el, level: el.dataset.level, text: el.textContent.toLowerCase() }));
+  const search = document.getElementById("search");
+  const shown = document.getElementById("shown");
+  const levels = [...document.querySelectorAll(".level")];
+  const active = levels.filter((b) => !b.disabled);
+
+  const update = () => {
+    const on = new Set(active.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.level));
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let n = 0;
+    for (const r of rows) {
+      const match = on.has(r.level) && words.every((w) => r.text.includes(w));
+      r.el.hidden = !match;
+      if (match) n++;
+    }
+    shown.textContent = n === rows.length ? `${n} shown` : `${n} of ${rows.length} shown`;
+  };
+
+  for (const b of active) {
+    b.addEventListener("click", () => {
+      b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+      update();
+    });
+  }
+  search.addEventListener("input", update);
+
+  const collator = new Intl.Collator(undefined, { numeric: true });
+  for (const th of table.querySelectorAll("th[data-sort]")) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = th.textContent;
+    th.replaceChildren(button);
+    const original = rows.slice(); // worst first, which a score alone doesn't give
+    button.addEventListener("click", () => {
+      const descending = th.getAttribute("aria-sort") === "ascending" || (!th.hasAttribute("aria-sort") && th.dataset.sort === "number");
+      for (const other of table.querySelectorAll("th[aria-sort]")) other.removeAttribute("aria-sort");
+      th.setAttribute("aria-sort", descending ? "descending" : "ascending");
+      let sorted;
+      if (th.dataset.sort === "number") {
+        sorted = descending ? original : original.slice().reverse();
+      } else {
+        const i = th.cellIndex;
+        sorted = original.slice().sort((a, b) => collator.compare(a.el.cells[i].textContent, b.el.cells[i].textContent));
+        if (descending) sorted.reverse();
+      }
+      body.append(...sorted.map((r) => r.el));
+    });
+  }
+
+  // Info findings need no action, so they start hidden unless that's all there is.
+  const info = active.find((b) => b.dataset.level === "info");
+  if (info && active.length > 1) info.setAttribute("aria-pressed", "false");
+  document.querySelector(".tools").hidden = false;
+  update();
+})();
+</script>
+</body>
+</html>
