@@ -3,20 +3,18 @@ package files
 import (
 	"crypto"
 	"crypto/rsa"
-	"crypto/sha256"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/asn1"
-	"encoding/hex"
 	"errors"
 	"math"
 	"math/big"
 	"strings"
-	"time"
 
 	"software.sslmate.com/src/go-pkcs12"
 
 	"github.com/FrankMwangi8118/pqc-inventory/internal/classify"
+	"github.com/FrankMwangi8118/pqc-inventory/internal/material"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/model"
 )
 
@@ -24,39 +22,10 @@ import (
 // arithmetic on it. An RSA-16384 key is about 9 KB.
 const maxKeySize = 16 << 10
 
-func keyFinding(ref classify.Ref, detail string) model.Finding {
-	alg, _ := classify.Identify(ref)
-	return model.Finding{AssetType: model.AssetKeyMaterial, Algorithm: alg, Detail: detail}
-}
-
-func named(kind, detail string) model.Finding {
-	return keyFinding(classify.Ref{Name: kind}, detail)
-}
-
-// unreadable is for things that are clearly cryptographic but can't be
-// identified. They're reported rather than dropped.
-func unreadable(detail string) model.Finding { return named("", detail) }
-
-func keystore(detail string) model.Finding { return unreadable(detail) }
+func keystore(detail string) model.Finding { return material.Unreadable(detail) }
 
 func privateKey(f model.Finding, encrypted bool) model.Finding {
 	f.PrivateKey = &model.PrivateKey{Encrypted: encrypted}
-	return f
-}
-
-func fingerprint(spki []byte) string {
-	sum := sha256.Sum256(spki)
-	return hex.EncodeToString(sum[:])
-}
-
-// spkiFinding describes a DER SubjectPublicKeyInfo.
-func spkiFinding(spki []byte, detail string) model.Finding {
-	ref, err := classify.SPKIRef(spki)
-	if err != nil {
-		return unreadable(detail)
-	}
-	f := keyFinding(ref, detail)
-	f.PublicKeySHA256 = fingerprint(spki)
 	return f
 }
 
@@ -65,7 +34,7 @@ func publicFinding(pub crypto.PublicKey, detail string) (model.Finding, bool) {
 	if err != nil {
 		return model.Finding{}, false
 	}
-	return spkiFinding(spki, detail), true
+	return material.PublicKey(spki, detail), true
 }
 
 func rsaFinding(n, e *big.Int, detail string) model.Finding {
@@ -74,7 +43,7 @@ func rsaFinding(n, e *big.Int, detail string) model.Finding {
 			return f
 		}
 	}
-	return keyFinding(classify.Ref{Name: "RSA", Size: n.BitLen()}, detail)
+	return material.Key(classify.Ref{Name: "RSA", Size: n.BitLen()}, detail)
 }
 
 // rsaPublicNumbers reads the modulus and exponent of a PKCS#1 key. In a
@@ -125,18 +94,18 @@ func plainPrivateKey(kind string, der []byte) model.Finding {
 			P       *big.Int
 		}
 		if _, err := asn1.Unmarshal(der, &key); err == nil {
-			return keyFinding(classify.Ref{Name: "DSA", Size: key.P.BitLen()}, detail)
+			return material.Key(classify.Ref{Name: "DSA", Size: key.P.BitLen()}, detail)
 		}
 	case "":
 		return pkcs8(der, detail)
 	}
-	return named(kind, detail)
+	return material.Named(kind, detail)
 }
 
 func pkcs8(der []byte, detail string) model.Finding {
 	ref, err := classify.PKCS8Ref(der)
 	if err != nil {
-		return unreadable(detail)
+		return material.Unreadable(detail)
 	}
 	if alg, _ := classify.Identify(ref); alg.Name == "RSA" {
 		var key struct {
@@ -149,10 +118,10 @@ func pkcs8(der []byte, detail string) model.Finding {
 				return rsaFinding(n, e, detail)
 			}
 		}
-		return keyFinding(ref, detail)
+		return material.Key(ref, detail)
 	}
 	if len(der) > maxKeySize {
-		return keyFinding(ref, detail)
+		return material.Key(ref, detail)
 	}
 	if key, err := x509.ParsePKCS8PrivateKey(der); err == nil {
 		if k, ok := key.(interface{ Public() crypto.PublicKey }); ok {
@@ -162,7 +131,7 @@ func pkcs8(der []byte, detail string) model.Finding {
 		}
 	}
 	// Go can't derive this one's public key, but the header names its type.
-	return keyFinding(ref, detail)
+	return material.Key(ref, detail)
 }
 
 // derKey recognises a bare DER key. Unlike PEM there's no label, so it only
@@ -170,7 +139,7 @@ func pkcs8(der []byte, detail string) model.Finding {
 func derKey(der []byte) (model.Finding, bool) {
 	if ref, err := classify.SPKIRef(der); err == nil {
 		if _, known := classify.Identify(ref); known {
-			return spkiFinding(der, "public key"), true
+			return material.PublicKey(der, "public key"), true
 		}
 	}
 	if ref, err := classify.PKCS8Ref(der); err == nil {
@@ -193,7 +162,7 @@ func derKey(der []byte) (model.Finding, bool) {
 	const pkcs5 = "1.2.840.113549.1.5." // password-based encryption schemes
 	if rest, err := asn1.Unmarshal(der, &encrypted); err == nil && len(rest) == 0 &&
 		strings.HasPrefix(encrypted.Algorithm.Algorithm.String(), pkcs5) {
-		return privateKey(unreadable("private key, encrypted"), true), true
+		return privateKey(material.Unreadable("private key, encrypted"), true), true
 	}
 	return model.Finding{}, false
 }
@@ -201,105 +170,9 @@ func derKey(der []byte) (model.Finding, bool) {
 func dhParameters(der []byte) []model.Finding {
 	var params struct{ P, G *big.Int }
 	if _, err := asn1.Unmarshal(der, &params); err != nil {
-		return []model.Finding{unreadable("Diffie-Hellman parameters")}
+		return []model.Finding{material.Unreadable("Diffie-Hellman parameters")}
 	}
-	return []model.Finding{keyFinding(classify.Ref{Name: "DH", Size: params.P.BitLen()}, "Diffie-Hellman parameters")}
-}
-
-// certificate returns a finding for the key in a certificate and, unless it
-// signed itself, one for the signature on it. Nothing relies on a
-// certificate's signature over itself (ADR 0007).
-func certificate(der []byte) []model.Finding {
-	sigRef, sigErr := classify.CertificateSignatureRef(der)
-	signature, _ := classify.Identify(sigRef)
-
-	cert, err := x509.ParseCertificate(der)
-	if err != nil {
-		cert, err = lenientCertificate(der)
-	}
-	if err != nil {
-		f := unreadable("certificate that couldn't be read")
-		f.AssetType = model.AssetCertificate
-		if sigErr == nil {
-			f.Algorithm, f.Usage = signature, model.UsageSignature
-			f.Detail = "signature on a certificate that couldn't be read"
-		}
-		return []model.Finding{f}
-	}
-
-	name := subject(cert.Subject)
-	info := &model.Certificate{
-		Subject: cert.Subject.String(), Issuer: cert.Issuer.String(),
-		NotBefore: cert.NotBefore.UTC(), NotAfter: cert.NotAfter.UTC(),
-		SignatureAlgorithm: signature.String(),
-		SelfSigned:         selfSigned(cert),
-		CA:                 cert.IsCA || (cert.Version < 3 && selfSigned(cert)), // old roots predate the CA flag
-	}
-	key := spkiFinding(cert.RawSubjectPublicKeyInfo, "certificate for "+name)
-	key.AssetType, key.Certificate = model.AssetCertificate, info
-	if p := key.Algorithm.Primitive; p != model.PrimitiveKEM && p != model.PrimitiveKeyAgree {
-		key.Usage = model.UsageSignature
-	}
-	if info.SelfSigned {
-		return []model.Finding{key}
-	}
-	return []model.Finding{key, {
-		AssetType: model.AssetAlgorithm, Usage: model.UsageSignature, Algorithm: signature,
-		Certificate: info, Detail: "signature on the certificate for " + name,
-	}}
-}
-
-// lenientCertificate reads the main fields of a certificate crypto/x509
-// rejects. Some old roots still in trust stores break today's rules, with a
-// negative serial number for example. Extensions aren't read.
-func lenientCertificate(der []byte) (*x509.Certificate, error) {
-	var outer struct {
-		TBS struct {
-			Version   int `asn1:"optional,explicit,default:0,tag:0"`
-			Serial    *big.Int
-			Signature pkix.AlgorithmIdentifier
-			Issuer    asn1.RawValue
-			Validity  struct{ NotBefore, NotAfter time.Time }
-			Subject   asn1.RawValue
-			PublicKey asn1.RawValue
-		}
-	}
-	if _, err := asn1.Unmarshal(der, &outer); err != nil {
-		return nil, err
-	}
-	tbs := outer.TBS
-	c := &x509.Certificate{
-		Raw: der, Version: tbs.Version + 1,
-		RawIssuer: tbs.Issuer.FullBytes, RawSubject: tbs.Subject.FullBytes,
-		RawSubjectPublicKeyInfo: tbs.PublicKey.FullBytes,
-		NotBefore:               tbs.Validity.NotBefore, NotAfter: tbs.Validity.NotAfter,
-	}
-	for raw, name := range map[*asn1.RawValue]*pkix.Name{&tbs.Issuer: &c.Issuer, &tbs.Subject: &c.Subject} {
-		var rdn pkix.RDNSequence
-		if _, err := asn1.Unmarshal(raw.FullBytes, &rdn); err != nil {
-			return nil, err
-		}
-		name.FillFromRDNSequence(&rdn)
-	}
-	// Without extensions, a self-signed certificate is taken for a root.
-	c.IsCA = selfSigned(c)
-	return c, nil
-}
-
-func selfSigned(c *x509.Certificate) bool {
-	return string(c.RawSubject) == string(c.RawIssuer) &&
-		(len(c.AuthorityKeyId) == 0 || string(c.AuthorityKeyId) == string(c.SubjectKeyId))
-}
-
-// subject is a short name for people: the common name if there is one.
-func subject(n pkix.Name) string {
-	if n.CommonName != "" {
-		return n.CommonName
-	}
-	if s := n.String(); s != "" {
-		return s
-	}
-	return "an empty subject"
+	return []model.Finding{material.Key(classify.Ref{Name: "DH", Size: params.P.BitLen()}, "Diffie-Hellman parameters")}
 }
 
 func isPKCS12(der []byte) bool {
@@ -354,11 +227,11 @@ func pkcs12Contents(der []byte) []model.Finding {
 	}
 	key, cert, chain, err := pkcs12.DecodeChain(der, "")
 	if err == nil {
-		found := certificate(cert.Raw)
+		found := material.Certificate(cert.Raw)
 		for _, c := range chain {
-			found = append(found, certificate(c.Raw)...)
+			found = append(found, material.Certificate(c.Raw)...)
 		}
-		f := unreadable("private key in PKCS#12 with no password")
+		f := material.Unreadable("private key in PKCS#12 with no password")
 		if k, ok := key.(interface{ Public() crypto.PublicKey }); ok {
 			if pf, ok := publicFinding(k.Public(), f.Detail); ok {
 				f = pf
@@ -372,7 +245,7 @@ func pkcs12Contents(der []byte) []model.Finding {
 	if certs, err := pkcs12.DecodeTrustStore(der, ""); err == nil {
 		var found []model.Finding
 		for _, c := range certs {
-			found = append(found, certificate(c.Raw)...)
+			found = append(found, material.Certificate(c.Raw)...)
 		}
 		return found
 	}

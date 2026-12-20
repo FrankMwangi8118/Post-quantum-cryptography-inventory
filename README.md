@@ -6,7 +6,7 @@ Most inventories stop at "RSA found". This one ranks each finding by **how long 
 
 ## Status
 
-Early development. **`--files` and `--code` work.** `--tls` and `--ssh` aren't built yet: using them exits with code 2 and says so, rather than reporting a clean result.
+Early development. **`--files`, `--code` and `--tls` work.** `--ssh` isn't built yet: using it exits with code 2 and says so, rather than reporting a clean result.
 
 | Part | State |
 |---|---|
@@ -16,7 +16,8 @@ Early development. **`--files` and `--code` work.** `--tls` and `--ssh` aren't b
 | File collector: certificates, keys, keystores | Done |
 | Terminal table | Done |
 | Code and dependency collectors | Done |
-| TLS and SSH collectors | Next |
+| TLS collector | Done |
+| SSH collector | Next |
 | CycloneDX 1.6 CBOM, HTML and CSV reports | Planned |
 
 ## Build
@@ -36,6 +37,7 @@ Try it on the test fixtures, or on any folder:
 ```bash
 ./bin/pqc-inventory scan --files testdata/certs
 ./bin/pqc-inventory scan --code testdata/repo
+./bin/pqc-inventory scan --tls your-server.example:443
 ```
 
 The full interface, including the parts still to come:
@@ -134,6 +136,19 @@ rules:
 | `usage` | `key-exchange`, `encryption`, `signature` or `integrity`, when the algorithm doesn't settle it |
 | `parameter_group`, `digest_group` | Capture groups with the key size or curve, and the hash |
 | `key_size_from`, `curve_from` | Separate patterns searched in the next few lines |
+
+### TLS collector
+
+For each endpoint it reports:
+
+- **The key exchange a modern client gets**, and whether the server supports a post-quantum group
+- **Protocol versions** from SSL 3.0 to TLS 1.3
+- **Weak choices still accepted:** RC4, DES, 3DES, RSA key exchange, and Diffie-Hellman with its size
+- **The certificate chain**, with expired certificates marked
+
+To test a group, it sends a TLS 1.3 ClientHello that offers only that group and no key share. A server that supports it has to answer with a HelloRetryRequest naming it, so each question takes one round trip and no cryptography. A "no" for X25519MLKEM768 is confirmed with a real handshake.
+
+Expect about 20 short connections per endpoint, which will show up in the server's logs. Certificates are recorded, not verified. Give single hosts only: address ranges and wildcards are refused. STARTTLS isn't supported. **Only scan servers you run or have permission to test.**
 
 ### Classification
 
@@ -244,6 +259,7 @@ internal/classify/    algorithm table, OID parsing, flags, advice
 internal/ruleset/     loads rules, languages and libraries
 internal/score/       context file, matching, scoring
 internal/report/      terminal table
+internal/material/    describes keys and certificates
 internal/scanner/     collector interface, runner, one package per collector
 rules/                built-in rules (YAML)
 testdata/repo/        sample project with one example per rule
@@ -275,3 +291,4 @@ Code comments refer to these by number.
 | 0006 | One finding per cryptographic fact |
 | 0007 | Cap `weakened` at `low`, allow a minimum level per system, group public trust stores |
 | 0008 | Undescribed systems score `medium`, and assumed values are listed |
+| 0009 | Probe old TLS versions and ciphers with our own ClientHello instead of zcrypto |

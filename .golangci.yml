@@ -14,6 +14,9 @@ linters:
       - path: _test\.go
         linters: [gosec]
         text: G304 # tests read their own fixtures
+      - path: internal/scanner/tls/tls_test\.go
+        linters: [gosec]
+        text: G402 # weak test servers are the point
 formatters:
   enable:
     - gofmt

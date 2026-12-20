@@ -58,6 +58,7 @@ func TestScanRejectsBadUsage(t *testing.T) {
 		"stray argument":   {[]string{"--files", "a", "b"}, "repeat the flag"},
 		"unknown format":   {[]string{"--code", ".", "--format", "pdf"}, "unknown --format"},
 		"unknown level":    {[]string{"--code", ".", "--fail-on", "severe"}, "--fail-on"},
+		"address range":    {[]string{"--tls", "10.0.0.0/8"}, "isn't a single host"},
 		"zero concurrency": {[]string{"--tls", "h", "--concurrency", "0"}, "greater than zero"},
 		"zero rate":        {[]string{"--tls", "h", "--rate", "0"}, "greater than zero"},
 		"NaN rate":         {[]string{"--tls", "h", "--rate", "NaN"}, "greater than zero"},
@@ -75,7 +76,7 @@ func TestScanRejectsBadUsage(t *testing.T) {
 
 // Until the collectors exist, a scan must fail rather than report a clean result.
 func TestScanWithStubsIsAnError(t *testing.T) {
-	_, err := run(t, "scan", "--tls", "localhost")
+	_, err := run(t, "scan", "--ssh", "localhost")
 	if !errors.Is(err, scanner.ErrNotImplemented) {
 		t.Errorf("got %v, want ErrNotImplemented", err)
 	}
@@ -84,7 +85,12 @@ func TestScanWithStubsIsAnError(t *testing.T) {
 func TestJobsSelectsScanners(t *testing.T) {
 	names := func(o scanOptions) []string {
 		var ns []string
-		for _, j := range o.jobs(nil) {
+		o.concurrency, o.rate = 1, 1
+		jobs, err := o.jobs(nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, j := range jobs {
 			ns = append(ns, j.Scanner.Name())
 		}
 		return ns

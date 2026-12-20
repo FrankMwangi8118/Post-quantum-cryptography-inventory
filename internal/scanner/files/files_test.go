@@ -29,6 +29,7 @@ import (
 	"golang.org/x/crypto/ssh"
 
 	"github.com/FrankMwangi8118/pqc-inventory/internal/classify"
+	"github.com/FrankMwangi8118/pqc-inventory/internal/material"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/model"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/report"
 )
@@ -454,7 +455,7 @@ func TestCertificateGoRejects(t *testing.T) {
 	if _, err := x509.ParseCertificate(der); err == nil {
 		t.Fatal("Go now accepts this certificate, so the test proves nothing")
 	}
-	got := certificate(der)
+	got := material.Certificate(der)
 	if len(got) != 1 || got[0].Algorithm.String() != "RSA-4096" || !got[0].Certificate.CA ||
 		got[0].Certificate.Subject != "CN=TEST ONLY Root CA" || got[0].Certificate.NotAfter.Year() != 2046 {
 		t.Errorf("got %+v", got)

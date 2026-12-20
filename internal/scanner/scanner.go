@@ -26,45 +26,53 @@ type Scanner interface {
 type Job struct {
 	Scanner Scanner
 	Targets []model.Target
+	// Parallel is how many targets to scan at once. 0 means one.
+	Parallel int
 }
 
-// Run runs every job concurrently under one context; each job works through
-// its own targets in order. One target failing doesn't stop the rest: Run
+// Run runs every job concurrently under one context. One target failing doesn't stop the rest: Run
 // returns everything that was found, sorted and with IDs set, along with the
 // joined errors.
 func Run(ctx context.Context, jobs []Job) ([]model.Finding, error) {
+	// Results are kept by position, so errors come out in the order given.
 	type result struct {
 		findings []model.Finding
-		errs     []error
+		err      error
 	}
-	results := make([]result, len(jobs))
+	results := make([][]result, len(jobs))
 
 	var wg sync.WaitGroup
 	for i, job := range jobs {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			r := &results[i]
-			for _, target := range job.Targets {
-				if err := ctx.Err(); err != nil {
-					r.errs = append(r.errs, fmt.Errorf("%s: %w", job.Scanner.Name(), err))
-					return
-				}
-				found, err := job.Scanner.Scan(ctx, target)
-				r.findings = append(r.findings, found...)
-				if err != nil {
-					r.errs = append(r.errs, fmt.Errorf("%s %s: %w", job.Scanner.Name(), target.Value, err))
-				}
+		results[i] = make([]result, len(job.Targets))
+		next := make(chan int)
+		wg.Go(func() {
+			defer close(next)
+			for t := range job.Targets {
+				next <- t
 			}
-		}()
+		})
+		for range max(1, job.Parallel) {
+			wg.Go(func() {
+				for t := range next {
+					r := &results[i][t]
+					if r.err = ctx.Err(); r.err == nil {
+						r.findings, r.err = job.Scanner.Scan(ctx, job.Targets[t])
+					}
+				}
+			})
+		}
 	}
 	wg.Wait()
 
 	var findings []model.Finding
 	var errs []error
-	for _, r := range results {
-		findings = append(findings, r.findings...)
-		errs = append(errs, r.errs...)
+	for i, job := range jobs {
+		for t, r := range results[i] {
+			findings = append(findings, r.findings...)
+			if r.err != nil {
+				errs = append(errs, fmt.Errorf("%s %s: %w", job.Scanner.Name(), job.Targets[t].Value, r.err))
+			}
+		}
 	}
 	for i := range findings {
 		findings[i].ID = findings[i].StableID()

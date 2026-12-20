@@ -75,7 +75,11 @@ Exit codes: 0 done, 1 a finding reached --fail-on, 2 the scan failed or was inco
 			if err != nil {
 				return err
 			}
-			findings, scanErr := scanner.Run(cmd.Context(), o.jobs(rs))
+			jobs, err := o.jobs(rs)
+			if err != nil {
+				return err
+			}
+			findings, scanErr := scanner.Run(cmd.Context(), jobs)
 			findings, unmatched := assess(findings, sc, time.Now())
 			if err := report.Table(cmd.OutOrStdout(), findings); err != nil {
 				return err
@@ -147,24 +151,34 @@ func (o scanOptions) validate() (model.Risk, error) {
 
 // jobs selects the scanners that have targets. Dependency manifests live next
 // to the code, so --code feeds both scanners.
-func (o scanOptions) jobs(rs *ruleset.Set) []scanner.Job {
+func (o scanOptions) jobs(rs *ruleset.Set) ([]scanner.Job, error) {
 	var jobs []scanner.Job
-	add := func(s scanner.Scanner, values []string) {
+	add := func(s scanner.Scanner, values []string, parallel int) {
 		if len(values) == 0 {
 			return
 		}
-		job := scanner.Job{Scanner: s}
+		job := scanner.Job{Scanner: s, Parallel: parallel}
 		for _, v := range values {
 			job.Targets = append(job.Targets, model.Target{Value: v})
 		}
 		jobs = append(jobs, job)
 	}
-	add(code.Scanner{Rules: rs}, o.code)
-	add(deps.Scanner{Rules: rs}, o.code)
-	add(files.Scanner{}, o.files)
-	add(tls.Scanner{}, o.tls)
-	add(ssh.Scanner{}, o.ssh)
-	return jobs
+	add(code.Scanner{Rules: rs}, o.code, 1)
+	add(deps.Scanner{Rules: rs}, o.code, 1)
+	add(files.Scanner{}, o.files, 1)
+
+	tlsHosts, err := scanner.Endpoints(o.tls, 443)
+	if err != nil {
+		return nil, fmt.Errorf("--tls: %w", err)
+	}
+	sshHosts, err := scanner.Endpoints(o.ssh, 22)
+	if err != nil {
+		return nil, fmt.Errorf("--ssh: %w", err)
+	}
+	network := scanner.NewNetwork(o.concurrency, o.rate, o.timeout)
+	add(tls.Scanner{Network: network, Now: time.Now}, tlsHosts, o.concurrency)
+	add(ssh.Scanner{}, sshHosts, o.concurrency)
+	return jobs, nil
 }
 
 // loadRules reads the built-in rules, and the user's on top of them.

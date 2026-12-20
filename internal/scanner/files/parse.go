@@ -8,6 +8,7 @@ import (
 	"encoding/pem"
 	"strings"
 
+	"github.com/FrankMwangi8118/pqc-inventory/internal/material"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/model"
 )
 
@@ -101,37 +102,37 @@ func parseBlock(block *pem.Block) []model.Finding {
 	der := block.Bytes
 	switch block.Type {
 	case "CERTIFICATE", "X509 CERTIFICATE":
-		return certificate(der)
+		return material.Certificate(der)
 	case "TRUSTED CERTIFICATE": // OpenSSL appends trust settings
 		var first asn1.RawValue
 		if _, err := asn1.Unmarshal(der, &first); err == nil {
 			der = first.FullBytes
 		}
-		return certificate(der)
+		return material.Certificate(der)
 	case "CERTIFICATE REQUEST", "NEW CERTIFICATE REQUEST":
 		if csr, err := x509.ParseCertificateRequest(der); err == nil {
-			f := spkiFinding(csr.RawSubjectPublicKeyInfo, "certificate request for "+subject(csr.Subject))
+			f := material.PublicKey(csr.RawSubjectPublicKeyInfo, "certificate request for "+material.SubjectName(csr.Subject))
 			f.Usage = model.UsageSignature
 			return []model.Finding{f}
 		}
-		return []model.Finding{unreadable("certificate request")}
+		return []model.Finding{material.Unreadable("certificate request")}
 	case "PUBLIC KEY":
-		return []model.Finding{spkiFinding(der, "public key")}
+		return []model.Finding{material.PublicKey(der, "public key")}
 	case "RSA PUBLIC KEY":
 		if n, e, ok := rsaPublicNumbers(der, false); ok {
 			return []model.Finding{rsaFinding(n, e, "public key")}
 		}
-		return []model.Finding{unreadable("public key")}
+		return []model.Finding{material.Unreadable("public key")}
 	case "DH PARAMETERS", "X9.42 DH PARAMETERS":
 		return dhParameters(der)
 	case "ENCRYPTED PRIVATE KEY":
-		return []model.Finding{privateKey(unreadable("private key, encrypted"), true)}
+		return []model.Finding{privateKey(material.Unreadable("private key, encrypted"), true)}
 	case "OPENSSH PRIVATE KEY":
 		return []model.Finding{openSSHPrivateKey(der)}
 	case "PRIVATE KEY", "RSA PRIVATE KEY", "EC PRIVATE KEY", "DSA PRIVATE KEY":
 		kind := strings.TrimSpace(strings.TrimSuffix(block.Type, "PRIVATE KEY"))
 		if strings.Contains(block.Headers["Proc-Type"], "ENCRYPTED") {
-			f := named(kind, "private key, encrypted")
+			f := material.Named(kind, "private key, encrypted")
 			return []model.Finding{privateKey(f, true)}
 		}
 		return []model.Finding{privateKey(plainPrivateKey(kind, der), false)}
@@ -141,7 +142,7 @@ func parseBlock(block *pem.Block) []model.Finding {
 
 func parseDER(der []byte) []model.Finding {
 	if _, err := x509.ParseCertificate(der); err == nil {
-		return certificate(der)
+		return material.Certificate(der)
 	}
 	if isPKCS12(der) {
 		return pkcs12Contents(der)

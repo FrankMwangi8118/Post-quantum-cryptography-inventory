@@ -265,6 +265,7 @@ func TestRecommendations(t *testing.T) {
 		want   string // "" means no advice at all
 	}{
 		"TLS key exchange":   {Ref{Name: "X25519"}, model.SourceTLS, "", "X25519MLKEM768"},
+		"old TLS exchange":   {Ref{Name: "RSA"}, model.SourceTLS, model.UsageKeyExchange, "Turn off"},
 		"SSH key exchange":   {Ref{Name: "X25519"}, model.SourceSSH, "", "mlkem768x25519-sha256"},
 		"code key exchange":  {Ref{Name: "ECDH"}, model.SourceCode, "", "ML-KEM-768"},
 		"RSA encryption":     {Ref{Name: "RSA"}, model.SourceCode, model.UsageEncryption, "re-wrap"},

@@ -69,6 +69,9 @@ func recommendVulnerable(f model.Finding) string {
 	case model.UsageKeyExchange:
 		switch f.Source {
 		case model.SourceTLS:
+			if f.Algorithm.Name == nameRSA || f.Algorithm.Name == nameDH {
+				return "Turn off the TLS_RSA and TLS_DHE cipher suites, and enable TLS 1.3 with X25519MLKEM768."
+			}
 			return "Upgrade the TLS stack (OpenSSL 3.5+ or Go 1.24+) and enable X25519MLKEM768."
 		case model.SourceSSH:
 			return "Upgrade to OpenSSH 10 or later, which prefers mlkem768x25519-sha256."

@@ -42,8 +42,8 @@ func TestRunKeepsFindingsWhenOneTargetFails(t *testing.T) {
 	}}
 
 	got, err := Run(t.Context(), []Job{
-		{flaky, targets("z", "bad", "m")},
-		{fake{"ok", found}, targets("a")},
+		{flaky, targets("z", "bad", "m"), 3},
+		{fake{"ok", found}, targets("a"), 0},
 	})
 	if !errors.Is(err, boom) || !strings.Contains(err.Error(), "flaky bad") {
 		t.Errorf("error should wrap the cause and name the scanner and target, got %v", err)
@@ -78,7 +78,7 @@ func TestRunIsConcurrent(t *testing.T) {
 			}
 		}}
 	}
-	if _, err := Run(ctx, []Job{{meet(a, b), targets("x")}, {meet(b, a), targets("x")}}); err != nil {
+	if _, err := Run(ctx, []Job{{meet(a, b), targets("x"), 1}, {meet(b, a), targets("x"), 1}}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -91,7 +91,7 @@ func TestRunStopsWhenCancelled(t *testing.T) {
 		cancel()
 		return nil, nil
 	}}
-	_, err := Run(ctx, []Job{{s, targets("1", "2", "3")}})
+	_, err := Run(ctx, []Job{{s, targets("1", "2", "3"), 1}})
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("got %v, want context.Canceled", err)
 	}

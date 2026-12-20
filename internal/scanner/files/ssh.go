@@ -10,6 +10,7 @@ import (
 	"golang.org/x/crypto/ssh"
 
 	"github.com/FrankMwangi8118/pqc-inventory/internal/classify"
+	"github.com/FrankMwangi8118/pqc-inventory/internal/material"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/model"
 )
 
@@ -55,7 +56,7 @@ func parseSSHPublicKeys(data []byte, name string) []model.Finding {
 // sshKey describes a public key in SSH wire format. Its type is identified from
 // the key itself: "ssh-rsa" here is a key type and says nothing about SHA-1.
 func sshKey(blob []byte, detail string) model.Finding {
-	f := unreadable(detail)
+	f := material.Unreadable(detail)
 	if key, err := ssh.ParsePublicKey(blob); err == nil {
 		if cert, ok := key.(*ssh.Certificate); ok {
 			key = cert.Key
@@ -63,7 +64,7 @@ func sshKey(blob []byte, detail string) model.Finding {
 		if k, ok := key.(ssh.CryptoPublicKey); ok {
 			pub := k.CryptoPublicKey()
 			if d, ok := pub.(*dsa.PublicKey); ok {
-				f = keyFinding(classify.Ref{Name: "DSA", Size: d.P.BitLen()}, detail)
+				f = material.Key(classify.Ref{Name: "DSA", Size: d.P.BitLen()}, detail)
 			} else if pf, ok := publicFinding(pub, detail); ok {
 				f = pf
 			}
@@ -89,7 +90,7 @@ func openSSHPrivateKey(data []byte) model.Finding {
 	body, ok := bytes.CutPrefix(data, []byte("openssh-key-v1\x00"))
 	if !ok || ssh.Unmarshal(body, &header) != nil {
 		// Say the worst that could be true: an unencrypted key.
-		return privateKey(unreadable("SSH private key that couldn't be read"), false)
+		return privateKey(material.Unreadable("SSH private key that couldn't be read"), false)
 	}
 	if header.Cipher == "none" {
 		return privateKey(sshKey(header.Public, "SSH private key, not encrypted"), false)
