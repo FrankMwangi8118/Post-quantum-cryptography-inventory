@@ -11,11 +11,6 @@ import (
 	"github.com/FrankMwangi8118/pqc-inventory/internal/model"
 )
 
-// ErrNotImplemented is returned by collectors that are planned but not built.
-// It is an error, not an empty result, so a scan can never look clean because
-// nothing ran.
-var ErrNotImplemented = errors.New("not implemented yet")
-
 // Scanner is one collector.
 type Scanner interface {
 	Name() string

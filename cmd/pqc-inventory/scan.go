@@ -177,7 +177,7 @@ func (o scanOptions) jobs(rs *ruleset.Set) ([]scanner.Job, error) {
 	}
 	network := scanner.NewNetwork(o.concurrency, o.rate, o.timeout)
 	add(tls.Scanner{Network: network, Now: time.Now}, tlsHosts, o.concurrency)
-	add(ssh.Scanner{}, sshHosts, o.concurrency)
+	add(ssh.Scanner{Network: network, Version: version}, sshHosts, o.concurrency)
 	return jobs, nil
 }
 

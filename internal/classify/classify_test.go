@@ -71,6 +71,9 @@ func TestAlgorithms(t *testing.T) {
 		{Ref{Name: "XMSS"}, "XMSS", "signature", "pq-safe", 0, 0},
 		{Ref{Name: "HQC"}, "HQC", "kem", "pq-safe", 0, 0},
 
+		{Ref{Name: "mlkem768x25519-sha256"}, "mlkem768x25519-sha256", "combiner", "pq-safe", 192, 3},
+		{Ref{Name: "sntrup761x25519-sha512@openssh.com"}, "sntrup761x25519-sha512", "combiner", "pq-safe", 0, 0},
+		{Ref{Name: "blowfish-cbc"}, "Blowfish", "block-cipher", "weakened", 0, 0},
 		{Ref{Name: "X25519MLKEM768"}, "X25519MLKEM768", "combiner", "pq-safe", 192, 3},
 		{Ref{Name: "0x11eb"}, "SecP256r1MLKEM768", "combiner", "pq-safe", 192, 3},
 		{Ref{Name: "SecP384r1MLKEM1024"}, "SecP384r1MLKEM1024", "combiner", "pq-safe", 256, 5},
@@ -276,6 +279,8 @@ func TestRecommendations(t *testing.T) {
 		"SHA-1 hash":         {Ref{Name: "SHA-1"}, model.SourceCode, "", "hash length"},
 		"HMAC-SHA-1":         {Ref{Name: "HMAC-SHA1"}, model.SourceCode, "", "HMAC-SHA-256"},
 		"draft standard":     {Ref{Name: "FN-DSA"}, model.SourceCode, "", "final"},
+		"NTRU Prime":         {Ref{Name: "sntrup761x25519-sha512"}, model.SourceSSH, "", "NIST"},
+		"Blowfish":           {Ref{Name: "Blowfish"}, model.SourceSSH, "", "Replace this cipher"},
 		"AES-256":            {Ref{Name: "AES", Size: 256}, model.SourceCode, "", ""},
 		"ML-KEM":             {Ref{Name: "ML-KEM-768"}, model.SourceCode, "", ""},
 	}

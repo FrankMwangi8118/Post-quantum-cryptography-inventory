@@ -6,7 +6,7 @@ Most inventories stop at "RSA found". This one ranks each finding by **how long 
 
 ## Status
 
-Early development. **`--files`, `--code` and `--tls` work.** `--ssh` isn't built yet: using it exits with code 2 and says so, rather than reporting a clean result.
+Early development. All the collectors work and print to the terminal. The CBOM, HTML and CSV reports aren't written yet, so `--out` and `--format` have no effect.
 
 | Part | State |
 |---|---|
@@ -17,8 +17,8 @@ Early development. **`--files`, `--code` and `--tls` work.** `--ssh` isn't built
 | Terminal table | Done |
 | Code and dependency collectors | Done |
 | TLS collector | Done |
-| SSH collector | Next |
-| CycloneDX 1.6 CBOM, HTML and CSV reports | Planned |
+| SSH collector | Done |
+| CycloneDX 1.6 CBOM, HTML and CSV reports | Next |
 
 ## Build
 
@@ -37,10 +37,10 @@ Try it on the test fixtures, or on any folder:
 ```bash
 ./bin/pqc-inventory scan --files testdata/certs
 ./bin/pqc-inventory scan --code testdata/repo
-./bin/pqc-inventory scan --tls your-server.example:443
+./bin/pqc-inventory scan --tls your-server.example:443 --ssh your-server.example
 ```
 
-The full interface, including the parts still to come:
+The full interface:
 
 ```bash
 pqc-inventory scan \
@@ -149,6 +149,12 @@ For each endpoint it reports:
 To test a group, it sends a TLS 1.3 ClientHello that offers only that group and no key share. A server that supports it has to answer with a HelloRetryRequest naming it, so each question takes one round trip and no cryptography. A "no" for X25519MLKEM768 is confirmed with a real handshake.
 
 Expect about 20 short connections per endpoint, which will show up in the server's logs. Certificates are recorded, not verified. Give single hosts only: address ranges and wildcards are refused. STARTTLS isn't supported. **Only scan servers you run or have permission to test.**
+
+### SSH collector
+
+An SSH server lists everything it supports in its first message, before anyone logs in. The scanner sends its banner (`SSH-2.0-pqc-inventory_<version>`, so it can be recognised in logs), reads that message and disconnects: one connection per server.
+
+It reports the key exchange and cipher a current OpenSSH client would get, every type of host key, and old methods still accepted, such as `diffie-hellman-group1-sha1`, `ssh-rsa` signatures, 3DES and RC4. RSA host key sizes aren't known, because the key itself is only sent later.
 
 ### Classification
 

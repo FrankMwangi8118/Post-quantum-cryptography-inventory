@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -10,7 +9,6 @@ import (
 
 	"github.com/FrankMwangi8118/pqc-inventory/internal/classify"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/model"
-	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/score"
 )
 
@@ -74,11 +72,14 @@ func TestScanRejectsBadUsage(t *testing.T) {
 	}
 }
 
-// Until the collectors exist, a scan must fail rather than report a clean result.
-func TestScanWithStubsIsAnError(t *testing.T) {
-	_, err := run(t, "scan", "--ssh", "localhost")
-	if !errors.Is(err, scanner.ErrNotImplemented) {
-		t.Errorf("got %v, want ErrNotImplemented", err)
+// A scan that couldn't reach something must fail, not look clean.
+func TestIncompleteScanIsAnError(t *testing.T) {
+	out, err := run(t, "scan", "--files", "../../testdata/certs", "--ssh", "127.0.0.1:1")
+	if err == nil || !strings.Contains(err.Error(), "scan incomplete") || !strings.Contains(err.Error(), "127.0.0.1:1") {
+		t.Errorf("got %v", err)
+	}
+	if !strings.Contains(out, "RSA-1024") {
+		t.Error("findings from the part that worked are missing")
 	}
 }
 
@@ -151,7 +152,7 @@ func TestAssessAndSummary(t *testing.T) {
 
 func TestBadContextFailsBeforeScanning(t *testing.T) {
 	_, err := run(t, "scan", "--code", ".", "--context", "no-such-file.yaml")
-	if err == nil || errors.Is(err, scanner.ErrNotImplemented) || !strings.Contains(err.Error(), "read context") {
+	if err == nil || !strings.Contains(err.Error(), "read context") {
 		t.Errorf("got %v", err)
 	}
 }

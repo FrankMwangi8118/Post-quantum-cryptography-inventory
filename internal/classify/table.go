@@ -21,6 +21,7 @@ const (
 	nameSHA1   = "SHA-1"
 	nameFNDSA  = "FN-DSA"
 	nameHQC    = "HQC"
+	nameSNTRUP = "sntrup761x25519-sha512"
 )
 
 // row is one algorithm, or one variant of it. The first OID is the one
@@ -104,6 +105,9 @@ var table = []row{
 	{name: nameDES, primitive: model.PrimitiveBlockCipher, quantum: weakened, bits: 56, oids: []string{"1.3.14.3.2.7"}, aliases: []string{"DES-CBC"}},
 	{name: nameRC4, primitive: model.PrimitiveStreamCipher, quantum: weakened, oids: []string{"1.2.840.113549.3.4"}, aliases: []string{"ARC4", "ARCFOUR"}},
 
+	{name: "Blowfish", primitive: model.PrimitiveBlockCipher, quantum: weakened, aliases: []string{"blowfish-cbc"}},
+	{name: "CAST-128", primitive: model.PrimitiveBlockCipher, quantum: weakened, bits: 128, aliases: []string{"cast128-cbc", "CAST5"}},
+
 	// Hashes. MD5 and SHA-1 have practical collisions, so they have no
 	// collision strength to report.
 	{name: nameMD5, primitive: model.PrimitiveHash, quantum: weakened, oids: []string{"1.2.840.113549.2.5"}},
@@ -144,6 +148,12 @@ var table = []row{
 	{name: "X25519MLKEM768", primitive: model.PrimitiveCombiner, quantum: pqSafe, bits: 192, level: 3, aliases: []string{"0x11EC"}},
 	{name: "SecP256r1MLKEM768", primitive: model.PrimitiveCombiner, quantum: pqSafe, bits: 192, level: 3, aliases: []string{"0x11EB"}},
 	{name: "SecP384r1MLKEM1024", primitive: model.PrimitiveCombiner, quantum: pqSafe, bits: 256, level: 5, aliases: []string{"0x11ED"}},
+
+	// Hybrid SSH key exchange
+	{name: "mlkem768x25519-sha256", primitive: model.PrimitiveCombiner, quantum: pqSafe, bits: 192, level: 3},
+	{name: "mlkem768nistp256-sha256", primitive: model.PrimitiveCombiner, quantum: pqSafe, bits: 192, level: 3},
+	{name: "mlkem1024nistp384-sha384", primitive: model.PrimitiveCombiner, quantum: pqSafe, bits: 256, level: 5},
+	{name: nameSNTRUP, primitive: model.PrimitiveCombiner, quantum: pqSafe, aliases: []string{"sntrup761x25519-sha512@openssh.com"}},
 
 	// Post-quantum signatures
 	{name: "ML-DSA", primitive: model.PrimitiveSignature, quantum: pqSafe, aliases: []string{"Dilithium"}},

@@ -46,8 +46,14 @@ func recommend(f model.Finding) string {
 		case model.PrimitiveMAC:
 			return "Move to HMAC-SHA-256 at the next key rotation."
 		}
+		if !strings.HasPrefix(f.Algorithm.Name, nameAES) {
+			return "Replace this cipher with AES-256-GCM or ChaCha20-Poly1305."
+		}
 		return "Prefer AES-256 for new work. AES-128 is still approved, so this isn't urgent."
 	case model.QuantumSafe:
+		if f.Algorithm.Name == nameSNTRUP {
+			return "Post-quantum, but NIST didn't standardise NTRU Prime. If you need a NIST algorithm, OpenSSH 10 prefers ML-KEM."
+		}
 		if f.Algorithm.Name == nameFNDSA || f.Algorithm.Name == nameHQC {
 			return "Check that the NIST standard for this algorithm is final and that the library follows it."
 		}
