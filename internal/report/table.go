@@ -31,10 +31,10 @@ func Table(w io.Writer, findings []model.Finding) error {
 	var out strings.Builder
 	tw := tabwriter.NewWriter(&out, 0, 0, 2, ' ', 0)
 	// Writes to a strings.Builder can't fail.
-	_, _ = fmt.Fprintln(tw, "LEVEL\tSCORE\tALGORITHM\tWHAT\tWHERE")
+	_, _ = fmt.Fprintln(tw, "LEVEL\tSCORE\tFOUND\tWHAT\tWHERE")
 	for _, f := range rows[:min(len(rows), maxRows)] {
 		_, _ = fmt.Fprintf(tw, "%s\t%d\t%s\t%s\t%s\n",
-			f.Risk, f.Score, printable(f.Algorithm.String()), printable(what(f)), printable(where(f.Location)))
+			f.Risk, f.Score, printable(subject(f)), printable(what(f)), printable(where(f.Location)))
 	}
 	_ = tw.Flush()
 	if hidden := len(rows) - maxRows; hidden > 0 {
@@ -61,6 +61,17 @@ func Table(w io.Writer, findings []model.Finding) error {
 	out.WriteByte('\n')
 	_, err := io.WriteString(w, out.String())
 	return err
+}
+
+// subject is what the finding is about.
+func subject(f model.Finding) string {
+	switch {
+	case f.Library != nil:
+		return strings.TrimSpace(f.Library.Name + " " + f.Library.Version)
+	case f.Protocol != nil:
+		return f.Protocol.Name + " " + f.Protocol.Version
+	}
+	return f.Algorithm.String()
 }
 
 func what(f model.Finding) string {

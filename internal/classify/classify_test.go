@@ -101,6 +101,8 @@ func TestCompoundNames(t *testing.T) {
 		{"RSA-2048", "RSA", "2048", ""},
 		{"rsa4096", "RSA", "4096", ""},
 		{"ffdhe3072", "DH", "3072", ""},
+		{"aes_256_xts", "AES", "256", ""},
+		{"AES-128-CCM", "AES", "128", ""},
 		{"ECDSA-P256", "ECDSA", "", "P-256"},
 		{"ECDH_P-384", "ECDH", "", "P-384"},
 		{"secp256r1", "EC", "", "P-256"},

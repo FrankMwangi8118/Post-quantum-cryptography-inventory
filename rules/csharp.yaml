@@ -1,0 +1,13 @@
+rules:
+  - { id: cs-rsa-create, languages: [csharp], pattern: '\bRSA\.Create\(\s*(\d{3,5})?', algorithm: RSA, parameter_group: 1, what: key generation }
+  - { id: cs-rsa-new, languages: [csharp], pattern: '\bnew\s+RSA(?:CryptoServiceProvider|Cng|OpenSsl)\(\s*(\d{3,5})?', algorithm: RSA, parameter_group: 1, what: key generation }
+  - { id: cs-ecdsa, languages: [csharp], pattern: '\bECDsa\.Create\(', algorithm: ECDSA, curve_from: 'ECCurve\.NamedCurves\.(\w+)', what: key generation }
+  - { id: cs-ecdh, languages: [csharp], pattern: '\bECDiffieHellman\.Create\(', algorithm: ECDH, curve_from: 'ECCurve\.NamedCurves\.(\w+)', what: key agreement }
+  - { id: cs-hash, languages: [csharp], pattern: '\b(MD5|SHA1|SHA256|SHA384|SHA512)\.(?:Create|HashData)\(', algorithm_group: 1, what: hash }
+  - { id: cs-hash-new, languages: [csharp], pattern: '\bnew\s+(MD5|SHA1|SHA256|SHA384|SHA512)(?:CryptoServiceProvider|Managed|Cng)\(', algorithm_group: 1, what: hash }
+  - { id: cs-cipher, languages: [csharp], pattern: '\b(Aes|DES|TripleDES)\.Create\(', algorithm_group: 1, what: encryption }
+  - { id: cs-aesgcm, languages: [csharp], pattern: '\bnew\s+AesGcm\(', algorithm: AES-GCM, what: encryption }
+  - { id: cs-jwt, languages: [csharp], pattern: '\bSecurityAlgorithms\.((?:Rsa|Ecdsa|Hmac)Sha\d{3})\b', algorithm_group: 1, what: token signing }
+  - { id: cs-pq, languages: [csharp], pattern: '\b(MLKem|MLDsa)\.GenerateKey\(\s*\w+\.ML(?:Kem|Dsa)(\d{2,4})', algorithm_group: 1, parameter_group: 2, what: post-quantum key }
+  - { id: cs-tls10, languages: [csharp], pattern: '\bSslProtocols\.Tls\b', protocol: { name: TLS, version: "1.0" }, what: TLS version setting }
+  - { id: cs-tls11, languages: [csharp], pattern: '\bSslProtocols\.Tls11\b', protocol: { name: TLS, version: "1.1" }, what: TLS version setting }

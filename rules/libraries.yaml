@@ -1,0 +1,48 @@
+# Dependencies that do cryptography. ml_kem_since is only filled in where it's
+# certain, because it makes a finding tell people to upgrade.
+libraries:
+  # With an older go line, crypto/tls leaves X25519MLKEM768 off by default.
+  - { ecosystem: go, name: go, what: Go version and its crypto defaults, ml_kem_since: "1.24" }
+  - { ecosystem: go, name: golang.org/x/crypto, what: Go crypto library }
+  - { ecosystem: go, name: github.com/cloudflare/circl, what: crypto library with post-quantum algorithms }
+  - { ecosystem: go, name: filippo.io/*, what: Go crypto library }
+  - { ecosystem: go, name: github.com/golang-jwt/jwt*, what: token signing library }
+  - { ecosystem: go, name: github.com/go-jose/go-jose*, what: token signing library }
+  - { ecosystem: go, name: github.com/lestrrat-go/jwx*, what: token signing library }
+  - { ecosystem: go, name: github.com/ProtonMail/go-crypto, what: OpenPGP library }
+  - { ecosystem: go, name: software.sslmate.com/src/go-pkcs12, what: keystore library }
+
+  - { ecosystem: maven, name: "org.bouncycastle:*", what: Java crypto library }
+  - { ecosystem: maven, name: "org.bouncycastle:bcprov-*", what: Java crypto library, ml_kem_since: "1.79" }
+  - { ecosystem: maven, name: "org.conscrypt:*", what: TLS library }
+  - { ecosystem: maven, name: "com.google.crypto.tink:*", what: Java crypto library }
+  - { ecosystem: maven, name: "io.jsonwebtoken:*", what: token signing library }
+  - { ecosystem: maven, name: "com.nimbusds:nimbus-jose-jwt", what: token signing library }
+  - { ecosystem: maven, name: "com.auth0:java-jwt", what: token signing library }
+  - { ecosystem: maven, name: "com.jcraft:jsch", what: "SSH library, no longer maintained" }
+
+  - { ecosystem: npm, name: jsonwebtoken, what: token signing library }
+  - { ecosystem: npm, name: jose, what: token signing library }
+  - { ecosystem: npm, name: node-forge, what: JavaScript crypto library }
+  - { ecosystem: npm, name: crypto-js, what: "JavaScript crypto library, no longer maintained" }
+  - { ecosystem: npm, name: elliptic, what: elliptic-curve library }
+  - { ecosystem: npm, name: node-rsa, what: RSA library }
+  - { ecosystem: npm, name: jsrsasign, what: RSA and certificate library }
+  - { ecosystem: npm, name: tweetnacl, what: Curve25519 library }
+  - { ecosystem: npm, name: "libsodium*", what: Curve25519 library }
+  - { ecosystem: npm, name: "@noble/*", what: JavaScript crypto library }
+  - { ecosystem: npm, name: openpgp, what: OpenPGP library }
+  - { ecosystem: npm, name: ssh2, what: SSH library }
+
+  - { ecosystem: pypi, name: cryptography, what: Python crypto library }
+  - { ecosystem: pypi, name: pycryptodome*, what: Python crypto library }
+  - { ecosystem: pypi, name: pycrypto, what: "Python crypto library, no longer maintained" }
+  - { ecosystem: pypi, name: pyopenssl, what: TLS library }
+  - { ecosystem: pypi, name: pyjwt, what: token signing library }
+  - { ecosystem: pypi, name: python-jose, what: token signing library }
+  - { ecosystem: pypi, name: authlib, what: token signing library }
+  - { ecosystem: pypi, name: paramiko, what: SSH library }
+  - { ecosystem: pypi, name: pynacl, what: Curve25519 library }
+  - { ecosystem: pypi, name: rsa, what: RSA library }
+  - { ecosystem: pypi, name: ecdsa, what: elliptic-curve library }
+  - { ecosystem: pypi, name: liboqs-python, what: post-quantum library }

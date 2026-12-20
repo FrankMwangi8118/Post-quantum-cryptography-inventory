@@ -29,6 +29,13 @@ func recommend(f model.Finding) string {
 		return strings.Join(advice, " ")
 	}
 
+	if f.Library != nil {
+		if f.Library.NeedsUpgrade != "" {
+			return "Upgrade to " + f.Library.NeedsUpgrade + " or later, the first version with ML-KEM."
+		}
+		return ""
+	}
+
 	switch f.Quantum {
 	case model.QuantumVulnerable:
 		return recommendVulnerable(f)

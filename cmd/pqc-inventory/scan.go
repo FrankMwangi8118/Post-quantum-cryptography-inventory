@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/FrankMwangi8118/pqc-inventory/internal/classify"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/model"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/report"
+	"github.com/FrankMwangi8118/pqc-inventory/internal/ruleset"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner/code"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner/deps"
@@ -20,6 +22,7 @@ import (
 	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner/ssh"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/scanner/tls"
 	"github.com/FrankMwangi8118/pqc-inventory/internal/score"
+	"github.com/FrankMwangi8118/pqc-inventory/rules"
 )
 
 var allFormats = []string{"cbom", "html", "csv"}
@@ -63,12 +66,16 @@ Exit codes: 0 done, 1 a finding reached --fail-on, 2 the scan failed or was inco
 			if err != nil {
 				return err
 			}
-			// Read the context first: a typo in it should fail before a long scan.
+			// Read these first: a typo in them should fail before a long scan.
 			sc, err := loadContext(o.contextFile)
 			if err != nil {
 				return err
 			}
-			findings, scanErr := scanner.Run(cmd.Context(), o.jobs())
+			rs, err := loadRules(o.rulesDir)
+			if err != nil {
+				return err
+			}
+			findings, scanErr := scanner.Run(cmd.Context(), o.jobs(rs))
 			findings, unmatched := assess(findings, sc, time.Now())
 			if err := report.Table(cmd.OutOrStdout(), findings); err != nil {
 				return err
@@ -96,7 +103,7 @@ Exit codes: 0 done, 1 a finding reached --fail-on, 2 the scan failed or was inco
 	f.StringArrayVar(&o.tls, "tls", nil, "TLS `host[:port]`, or @file with one per line (repeatable)")
 	f.StringArrayVar(&o.ssh, "ssh", nil, "SSH `host[:port]`, or @file with one per line (repeatable)")
 	f.StringVar(&o.contextFile, "context", "", "YAML `file` with owners, shelf life and exposure")
-	f.StringVar(&o.rulesDir, "rules", "", "`directory` of code rules that override the built-in ones")
+	f.StringVar(&o.rulesDir, "rules", "", "`directory` of code rules added to the built-in ones, replacing any with the same id")
 	f.StringVar(&o.out, "out", "pqc-report", "`directory` to write reports to")
 	f.StringSliceVar(&o.formats, "format", allFormats, "reports to write: cbom, html, csv")
 	f.StringVar(&o.failOn, "fail-on", "", "exit 1 if a finding is at or above this `level`: critical, high, medium, low")
@@ -140,7 +147,7 @@ func (o scanOptions) validate() (model.Risk, error) {
 
 // jobs selects the scanners that have targets. Dependency manifests live next
 // to the code, so --code feeds both scanners.
-func (o scanOptions) jobs() []scanner.Job {
+func (o scanOptions) jobs(rs *ruleset.Set) []scanner.Job {
 	var jobs []scanner.Job
 	add := func(s scanner.Scanner, values []string) {
 		if len(values) == 0 {
@@ -152,12 +159,24 @@ func (o scanOptions) jobs() []scanner.Job {
 		}
 		jobs = append(jobs, job)
 	}
-	add(code.Scanner{}, o.code)
-	add(deps.Scanner{}, o.code)
+	add(code.Scanner{Rules: rs}, o.code)
+	add(deps.Scanner{Rules: rs}, o.code)
 	add(files.Scanner{}, o.files)
 	add(tls.Scanner{}, o.tls)
 	add(ssh.Scanner{}, o.ssh)
 	return jobs
+}
+
+// loadRules reads the built-in rules, and the user's on top of them.
+func loadRules(dir string) (*ruleset.Set, error) {
+	if dir == "" {
+		return ruleset.Load(rules.FS)
+	}
+	rs, err := ruleset.Load(rules.FS, os.DirFS(dir))
+	if err != nil {
+		return nil, fmt.Errorf("--rules %s: %w", dir, err)
+	}
+	return rs, nil
 }
 
 func loadContext(path string) (*score.Context, error) {

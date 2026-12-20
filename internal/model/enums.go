@@ -29,6 +29,10 @@ const (
 	AssetCertificate AssetType = "certificate"
 	AssetProtocol    AssetType = "protocol"
 	AssetKeyMaterial AssetType = "related-crypto-material"
+
+	// AssetLibrary is a software dependency: a CycloneDX component of type
+	// library, not a cryptographic asset.
+	AssetLibrary AssetType = "library"
 )
 
 // Primitive is a CycloneDX 1.6 algorithmProperties.primitive.

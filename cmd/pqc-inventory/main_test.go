@@ -75,7 +75,7 @@ func TestScanRejectsBadUsage(t *testing.T) {
 
 // Until the collectors exist, a scan must fail rather than report a clean result.
 func TestScanWithStubsIsAnError(t *testing.T) {
-	_, err := run(t, "scan", "--code", ".", "--tls", "localhost")
+	_, err := run(t, "scan", "--tls", "localhost")
 	if !errors.Is(err, scanner.ErrNotImplemented) {
 		t.Errorf("got %v, want ErrNotImplemented", err)
 	}
@@ -84,7 +84,7 @@ func TestScanWithStubsIsAnError(t *testing.T) {
 func TestJobsSelectsScanners(t *testing.T) {
 	names := func(o scanOptions) []string {
 		var ns []string
-		for _, j := range o.jobs() {
+		for _, j := range o.jobs(nil) {
 			ns = append(ns, j.Scanner.Name())
 		}
 		return ns

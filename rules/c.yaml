@@ -1,0 +1,18 @@
+# OpenSSL
+rules:
+  - id: c-rsa-keygen
+    languages: [c, cpp]
+    pattern: '\b(?:RSA_generate_key(?:_ex)?|EVP_RSA_gen|EVP_PKEY_CTX_set_rsa_keygen_bits)\('
+    algorithm: RSA
+    key_size_from: '(?:RSA_generate_key\(|EVP_RSA_gen\(|RSA_generate_key_ex\(\s*\w+\s*,|set_rsa_keygen_bits\(\s*\w+\s*,)\s*(\d{3,5})'
+    what: key generation
+  - { id: c-ec-nid, languages: [c, cpp], pattern: '\bEC_KEY_new_by_curve_name\(\s*NID_(?:X9_62_)?(\w+)', algorithm: EC, parameter_group: 1, what: key generation }
+  - { id: c-ec-gen, languages: [c, cpp], pattern: '\bEVP_EC_gen\(\s*"([^"]+)"', algorithm: EC, parameter_group: 1, what: key generation }
+  - { id: c-ecdsa, languages: [c, cpp], pattern: '\bECDSA_(?:do_)?(?:sign|verify)\(', algorithm: ECDSA, what: signature }
+  - { id: c-ecdh, languages: [c, cpp], pattern: '\bECDH_compute_key\(', algorithm: ECDH, what: key agreement }
+  - { id: c-dh, languages: [c, cpp], pattern: '\bDH_generate_(?:key|parameters(?:_ex)?)\(', algorithm: DH, what: key agreement }
+  - { id: c-evp-cipher, languages: [c, cpp], pattern: '\bEVP_((?:aes_\d{3}|des|rc4|chacha20)\w*)\(\)', algorithm_group: 1, what: encryption }
+  - { id: c-evp-hash, languages: [c, cpp], pattern: '\bEVP_(md5|sha1|sha224|sha256|sha384|sha512|sha3_\d{3})\(\)', algorithm_group: 1, what: hash }
+  - { id: c-hash, languages: [c, cpp], pattern: '\b(MD5|SHA1|SHA256|SHA512)(?:_Init)?\(', algorithm_group: 1, what: hash }
+  - { id: c-tls10, languages: [c, cpp], pattern: '\bTLS1_VERSION\b|\bTLSv1_(?:client_|server_)?method\(', protocol: { name: TLS, version: "1.0" }, what: TLS version setting }
+  - { id: c-tls11, languages: [c, cpp], pattern: '\bTLS1_1_VERSION\b|\bTLSv1_1_(?:client_|server_)?method\(', protocol: { name: TLS, version: "1.1" }, what: TLS version setting }

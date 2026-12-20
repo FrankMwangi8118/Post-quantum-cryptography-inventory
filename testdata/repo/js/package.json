@@ -1,0 +1,8 @@
+{
+  "name": "sample",
+  "dependencies": {
+    "express": "^4.0.0",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": { "@noble/curves": "1.4.0" }
+}

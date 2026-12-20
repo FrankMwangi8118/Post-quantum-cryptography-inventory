@@ -1,0 +1,23 @@
+# Commands and server settings. In cipher strings "!" and "-" switch something
+# off, so the patterns only accept a name that starts an entry or follows "+".
+rules:
+  - { id: ssh-keygen, languages: [shell, yaml], pattern: '\bssh-keygen\b[^\n#]*?-t\s*(rsa|dsa|ecdsa|ed25519)\b', algorithm_group: 1, usage: signature, key_size_from: '-b\s*(\d{3,5})', what: SSH key generation }
+  - { id: openssl-genrsa, languages: [shell, yaml], pattern: '\bopenssl\s+genrsa\b[^\n|;&#]*?\s(\d{3,5})\b', algorithm: RSA, parameter_group: 1, what: key generation }
+  - { id: openssl-newkey, languages: [shell, yaml], pattern: '-newkey\s+rsa:(\d{3,5})\b', algorithm: RSA, parameter_group: 1, what: key generation }
+  - { id: openssl-ecparam, languages: [shell, yaml], pattern: '\bopenssl\s+ecparam\b[^\n#]*-name\s+([\w-]+)', algorithm: EC, parameter_group: 1, what: key generation }
+  - id: openssl-genpkey
+    languages: [shell, yaml]
+    pattern: '\bopenssl\s+genpkey\b[^\n#]*-algorithm\s+([\w-]+)'
+    algorithm_group: 1
+    key_size_from: 'rsa_keygen_bits:(\d{3,5})'
+    curve_from: 'ec_paramgen_curve:([\w-]+)'
+    what: key generation
+
+  - { id: cipher-rc4, languages: [config], pattern: '(?m)^[ \t]*(?:ssl_ciphers|SSLCipherSuite)\b[^#\n]*?[\s:"''](?:\w+[-+])*RC4\b', algorithm: RC4, what: TLS cipher setting }
+  - { id: cipher-3des, languages: [config], pattern: '(?m)^[ \t]*(?:ssl_ciphers|SSLCipherSuite)\b[^#\n]*?[\s:"''](?:\w+[-+])*(?:3DES|DES-CBC3)\b', algorithm: 3DES, what: TLS cipher setting }
+  - { id: cipher-ecdhe, languages: [config], pattern: '(?m)^[ \t]*(?:ssl_ciphers|SSLCipherSuite)\b[^#\n]*?[\s:"''+]E?ECDHE?\b', algorithm: ECDH, what: TLS cipher setting }
+  - { id: tls-curve, languages: [config], pattern: '(?m)^[ \t]*(?:ssl_ecdh_curve|SSLOpenSSLConfCmd\s+(?:Curves|Groups))\s+"?(?:[\w-]+:)*(X25519|prime256v1|secp\d{3}r1|P-\d{3})\b', algorithm_group: 1, usage: key-exchange, what: TLS group setting }
+  - { id: config-tls10, languages: [config], pattern: '(?m)^[ \t]*(?:ssl_protocols|SSLProtocol)\b[^#\n]*?[\s+]TLSv1(?:[\s;]|$)', protocol: { name: TLS, version: "1.0" }, what: TLS version setting }
+  - { id: config-tls11, languages: [config], pattern: '(?m)^[ \t]*(?:ssl_protocols|SSLProtocol)\b[^#\n]*?[\s+]TLSv1\.1\b', protocol: { name: TLS, version: "1.1" }, what: TLS version setting }
+  - { id: sshd-group1, languages: [config], pattern: '(?m)^[ \t]*KexAlgorithms\s+[+^]?(?:\w[\w@.-]*,)*(diffie-hellman-group1-sha1)\b', algorithm_group: 1, what: SSH setting }
+  - { id: sshd-old-keys, languages: [config], pattern: '(?m)^[ \t]*(?:HostKeyAlgorithms|PubkeyAccepted(?:Algorithms|KeyTypes))\s+[+^]?(?:\w[\w@.-]*,)*(ssh-rsa|ssh-dss)(?:[,\s]|$)', algorithm_group: 1, what: SSH setting }

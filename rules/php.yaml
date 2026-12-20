@@ -1,0 +1,9 @@
+rules:
+  - { id: php-rsa-bits, languages: [php], pattern: '["'']private_key_bits["'']\s*=>\s*(\d{3,5})', algorithm: RSA, parameter_group: 1, what: key generation }
+  - { id: php-ec, languages: [php], pattern: '\bOPENSSL_KEYTYPE_EC\b', algorithm: EC, curve_from: '["'']curve_name["'']\s*=>\s*["'']([\w-]+)["'']', what: key generation }
+  - { id: php-sign, languages: [php], pattern: '\bopenssl_(?:sign|verify)\(', algorithm: RSA, usage: signature, what: signature with an RSA or EC key }
+  - { id: php-encrypt, languages: [php], pattern: '\bopenssl_(?:public|private)_(?:en|de)crypt\(', algorithm: RSA, usage: encryption, what: public-key encryption }
+  - { id: php-cipher, languages: [php], pattern: '\bopenssl_(?:en|de)crypt\([^,\n]+,\s*["'']([\w-]+)["'']', algorithm_group: 1, what: encryption }
+  - { id: php-hash, languages: [php], pattern: '(?:^|[^\w>$:])(md5|sha1)\(', algorithm_group: 1, what: hash }
+  - { id: php-hash-call, languages: [php], pattern: '\bhash\(\s*["'']([\w-]+)["'']', algorithm_group: 1, what: hash }
+  - { id: php-hmac, languages: [php], pattern: '\bhash_hmac\(\s*["'']([\w-]+)["'']', algorithm: HMAC, digest_group: 1, what: message authentication }

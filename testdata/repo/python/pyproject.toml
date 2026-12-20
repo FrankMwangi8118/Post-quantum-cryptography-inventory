@@ -1,0 +1,11 @@
+[project]
+name = "rsa"
+dependencies = [
+  "pycryptodome>=3.20",
+  "requests",
+]
+
+[tool.poetry.dependencies]
+python = "^3.12"
+paramiko = { version = "^3.4", extras = ["all"] }
+PyNaCl = "1.5.0"

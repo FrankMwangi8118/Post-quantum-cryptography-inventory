@@ -52,6 +52,15 @@ type Certificate struct {
 	CA                 bool      `json:"ca"`
 }
 
+// Library is a dependency that does cryptography.
+type Library struct {
+	Ecosystem string `json:"ecosystem"` // go, maven, npm or pypi
+	Name      string `json:"name"`
+	Version   string `json:"version,omitempty"` // as written, so it may be a range
+	// NeedsUpgrade is the first version with ML-KEM, if this one is older.
+	NeedsUpgrade string `json:"needsUpgrade,omitempty"`
+}
+
 // Protocol is a protocol version a server accepts, e.g. TLS 1.0.
 type Protocol struct {
 	Name    string `json:"name"`
@@ -92,11 +101,16 @@ type Finding struct {
 	// PrivateKey is set when the finding is a private key.
 	PrivateKey *PrivateKey `json:"privateKey,omitempty"`
 
+	// Library is set when the finding is a dependency.
+	Library *Library `json:"library,omitempty"`
 	// Certificate is set when the finding is about a certificate.
 	Certificate *Certificate `json:"certificate,omitempty"`
 	// PublicRoots is set when the finding stands for a trust store's root
 	// certificates, and says how many (ADR 0007).
 	PublicRoots int `json:"publicRoots,omitempty"`
+
+	// Rule is the ID of the code rule that matched.
+	Rule string `json:"rule,omitempty"`
 
 	// Detail says what was seen, e.g. a rule ID or a certificate subject.
 	// Never put file contents here.
@@ -127,6 +141,10 @@ type Finding struct {
 // StableID derives an ID from what was found and where. Classification and
 // scoring don't affect it, so an ID survives a change of context.yaml.
 func (f Finding) StableID() string {
+	var lib Library
+	if f.Library != nil {
+		lib = *f.Library
+	}
 	var proto Protocol
 	if f.Protocol != nil {
 		proto = *f.Protocol
@@ -136,7 +154,7 @@ func (f Finding) StableID() string {
 		string(f.Source), string(f.AssetType), string(f.Usage),
 		f.Algorithm.Name, string(f.Algorithm.Primitive), f.Algorithm.ParameterSet,
 		f.Algorithm.Curve, f.Algorithm.Digest, f.Algorithm.OID,
-		proto.Name, proto.Version,
+		proto.Name, proto.Version, lib.Ecosystem, lib.Name, lib.Version, f.Rule,
 		f.Location.Asset, strconv.Itoa(f.Location.Line),
 		f.Detail, f.PublicKeySHA256,
 	} {

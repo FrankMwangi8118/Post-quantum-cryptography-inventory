@@ -6,7 +6,7 @@ Most inventories stop at "RSA found". This one ranks each finding by **how long 
 
 ## Status
 
-Early development. **`--files` works.** `--code`, `--tls` and `--ssh` aren't built yet: using them exits with code 2 and says so, rather than reporting a clean result.
+Early development. **`--files` and `--code` work.** `--tls` and `--ssh` aren't built yet: using them exits with code 2 and says so, rather than reporting a clean result.
 
 | Part | State |
 |---|---|
@@ -15,8 +15,8 @@ Early development. **`--files` works.** `--code`, `--tls` and `--ssh` aren't bui
 | Scoring and `context.yaml` | Done |
 | File collector: certificates, keys, keystores | Done |
 | Terminal table | Done |
-| Code and dependency collectors | Next |
-| TLS and SSH collectors | Planned |
+| Code and dependency collectors | Done |
+| TLS and SSH collectors | Next |
 | CycloneDX 1.6 CBOM, HTML and CSV reports | Planned |
 
 ## Build
@@ -35,6 +35,7 @@ Try it on the test fixtures, or on any folder:
 
 ```bash
 ./bin/pqc-inventory scan --files testdata/certs
+./bin/pqc-inventory scan --code testdata/repo
 ```
 
 The full interface, including the parts still to come:
@@ -55,7 +56,7 @@ pqc-inventory scan \
 | `--files` | Path to scan for certificates, keys and keystores | |
 | `--tls`, `--ssh` | `host[:port]`, or `@file` with one per line | |
 | `--context` | YAML file with owners, shelf life and exposure | |
-| `--rules` | Directory of code rules that override the built-in ones | |
+| `--rules` | Directory of code rules added to the built-in ones, replacing any with the same ID | |
 | `--out` | Directory for reports | `pqc-report` |
 | `--format` | Reports to write: `cbom`, `html`, `csv` | all |
 | `--fail-on` | Exit 1 at or above `critical`, `high`, `medium` or `low` | off |
@@ -96,7 +97,43 @@ The same key has the same fingerprint wherever it's found, including inside an S
 
 Public root certificates are counted per algorithm instead of listed, and never go above `low` unless broken today. They're recognised by the usual Linux folders, or by a file holding 20 or more CA certificates. A company root added to one of those is counted with the rest.
 
-Not scanned: files over 10 MB, and `.git`, `.hg`, `.svn`, `node_modules` and `vendor` folders unless named as the target. Links to folders aren't followed.
+Not scanned: files over 10 MB (2 MB for code), and `.git`, `.hg`, `.svn`, `node_modules`, `vendor` and Python environment folders unless named as the target. Links to folders aren't followed.
+
+### Code collector
+
+Code is searched with regular expressions, so it runs fast, needs no compiler and works on code that doesn't build. The price is precision: it can't follow variables or tell dead code from live code. Matches in comments are skipped, though not inside multi-line strings or block comments without a leading `*`.
+
+| | Covered |
+|---|---|
+| Languages | Go, Java, Kotlin, Python, JavaScript, TypeScript, C#, C, C++, PHP, Ruby, SQL |
+| Config and scripts | nginx, Apache, `sshd_config`, shell, Dockerfile, YAML |
+| Dependencies | `go.mod`, `pom.xml`, `build.gradle`, `package.json`, `requirements.txt`, `pyproject.toml` |
+
+Besides cryptography calls it flags code that assumes a 40-character hash, which breaks when Git repositories move to SHA-256. Dependencies are listed as `info`, or `low` when the exact version is known to be too old for ML-KEM.
+
+Rules, languages and the library list are YAML in [`rules/`](rules/). `--rules` adds your own, here for a new language:
+
+```yaml
+languages:
+  rust: { extensions: [.rs], comments: ["//"] }
+
+rules:
+  - id: rust-rsa
+    languages: [rust]
+    pattern: 'RsaPrivateKey::new\([^,\n]+,\s*(\d{3,5})'
+    algorithm: RSA
+    parameter_group: 1        # capture group holding the key size or curve
+    what: key generation
+
+  - { id: go-hash, disabled: true }   # switch a built-in rule off
+```
+
+| Rule key | Meaning |
+|---|---|
+| `algorithm`, `algorithm_group` or `protocol` | What was found: a fixed name, a capture group, or a protocol version |
+| `usage` | `key-exchange`, `encryption`, `signature` or `integrity`, when the algorithm doesn't settle it |
+| `parameter_group`, `digest_group` | Capture groups with the key size or curve, and the hash |
+| `key_size_from`, `curve_from` | Separate patterns searched in the next few lines |
 
 ### Classification
 
@@ -204,9 +241,12 @@ make -j3 check       # lint, tests, and cross-builds for Linux, macOS and Window
 cmd/pqc-inventory/    CLI
 internal/model/       findings, algorithms, risk levels
 internal/classify/    algorithm table, OID parsing, flags, advice
+internal/ruleset/     loads rules, languages and libraries
 internal/score/       context file, matching, scoring
 internal/report/      terminal table
 internal/scanner/     collector interface, runner, one package per collector
+rules/                built-in rules (YAML)
+testdata/repo/        sample project with one example per rule
 testdata/certs/       throwaway keys and certificates, made by go generate
 ```
 

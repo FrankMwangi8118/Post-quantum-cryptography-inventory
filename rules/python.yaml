@@ -1,0 +1,15 @@
+# pyca/cryptography, PyCryptodome, hashlib and ssl
+rules:
+  - { id: py-rsa-keygen, languages: [python], pattern: '\brsa\.generate_private_key\(', algorithm: RSA, key_size_from: 'key_size\s*=\s*(\d{3,5})', what: key generation }
+  - { id: py-rsa-generate, languages: [python], pattern: '\bRSA\.generate\(\s*(\d{3,5})', algorithm: RSA, parameter_group: 1, what: key generation }
+  - { id: py-ec-keygen, languages: [python], pattern: '\bec\.generate_private_key\(\s*(?:curve\s*=\s*)?ec\.(\w+)', algorithm: EC, parameter_group: 1, what: key generation }
+  - { id: py-ecdsa, languages: [python], pattern: '\bec\.ECDSA\(', algorithm: ECDSA, what: signature }
+  - { id: py-ecdh, languages: [python], pattern: '\bec\.ECDH\(', algorithm: ECDH, what: key agreement }
+  - { id: py-curve25519, languages: [python], pattern: '\b(Ed25519|Ed448|X25519|X448)PrivateKey\.(?:generate|from_private_bytes)\(', algorithm_group: 1, what: key generation }
+  - { id: py-hashlib, languages: [python], pattern: '\bhashlib\.(?:new\(\s*["''])?(md5|sha1|sha224|sha256|sha384|sha512|sha3_\d{3}|blake2[bs])\b', algorithm_group: 1, what: hash }
+  - { id: py-hashes, languages: [python], pattern: '\bhashes\.(MD5|SHA1|SHA224|SHA256|SHA384|SHA512|SHA3_\d{3})\(', algorithm_group: 1, what: hash }
+  - { id: py-cipher, languages: [python], pattern: '\balgorithms\.(AES(?:128|256)?|TripleDES|ARC4|ChaCha20)\(', algorithm_group: 1, what: encryption }
+  - { id: py-cryptodome, languages: [python], pattern: '\b(AES|DES3?|ARC4|ChaCha20)\.new\(', algorithm_group: 1, what: encryption }
+  - { id: py-pq, languages: [python], pattern: '\b(MLKEM|MLDSA)(\d{2,4})PrivateKey\b', algorithm_group: 1, parameter_group: 2, what: post-quantum key }
+  - { id: py-tls10, languages: [python], pattern: '\bssl\.(?:PROTOCOL_TLSv1|TLSVersion\.TLSv1)\b', protocol: { name: TLS, version: "1.0" }, what: TLS version setting }
+  - { id: py-tls11, languages: [python], pattern: '\bssl\.(?:PROTOCOL_TLSv1_1|TLSVersion\.TLSv1_1)\b', protocol: { name: TLS, version: "1.1" }, what: TLS version setting }

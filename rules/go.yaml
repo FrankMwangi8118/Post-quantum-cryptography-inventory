@@ -1,0 +1,20 @@
+rules:
+  - { id: go-rsa-keygen, languages: [go], pattern: '\brsa\.Generate(?:MultiPrime)?Key\([^,\n]+,\s*(\d{3,5})?', algorithm: RSA, parameter_group: 1, what: key generation }
+  - { id: go-rsa-encrypt, languages: [go], pattern: '\brsa\.(?:Encrypt|Decrypt)(?:OAEP|PKCS1v15|PKCS1v15SessionKey)\(', algorithm: RSA, usage: encryption, what: public-key encryption }
+  - { id: go-rsa-sign, languages: [go], pattern: '\brsa\.(?:Sign|Verify)(?:PSS|PKCS1v15)\(', algorithm: RSA, usage: signature, what: signature }
+  - { id: go-dsa, languages: [go], pattern: '\bdsa\.(?:GenerateParameters|GenerateKey|Sign|Verify)\(', algorithm: DSA, what: signature }
+  - { id: go-ecdsa-keygen, languages: [go], pattern: '\becdsa\.GenerateKey\(\s*elliptic\.(P\d{3})\(\)', algorithm: ECDSA, parameter_group: 1, what: key generation }
+  - { id: go-ecdsa-sign, languages: [go], pattern: '\becdsa\.(?:Sign|Verify)(?:ASN1)?\(', algorithm: ECDSA, what: signature }
+  - { id: go-ed25519, languages: [go], pattern: '\bed25519\.(?:GenerateKey|NewKeyFromSeed|Sign|Verify)\(', algorithm: Ed25519, what: signature }
+  - { id: go-ecdh, languages: [go], pattern: '\becdh\.(P\d{3})\(\)', algorithm: ECDH, parameter_group: 1, what: key agreement }
+  - { id: go-x25519, languages: [go], pattern: '\becdh\.X25519\(\)|\bcurve25519\.(?:X25519|ScalarMult|ScalarBaseMult)\(', algorithm: X25519, what: key agreement }
+  - { id: go-hash, languages: [go], pattern: '\b(md5|sha1|sha256|sha512)\.(?:New|Sum|Sum256|Sum512)\(', algorithm_group: 1, what: hash }
+  - { id: go-sha384, languages: [go], pattern: '\bsha512\.(?:New384|Sum384)\(', algorithm: SHA-384, what: hash }
+  - { id: go-aes, languages: [go], pattern: '\baes\.NewCipher\(', algorithm: AES, what: encryption }
+  - { id: go-des-rc4, languages: [go], pattern: '\b(des|rc4)\.NewCipher\(', algorithm_group: 1, what: encryption }
+  - { id: go-3des, languages: [go], pattern: '\bdes\.NewTripleDESCipher\(', algorithm: 3DES, what: encryption }
+  - { id: go-chacha, languages: [go], pattern: '\bchacha20poly1305\.NewX?\(', algorithm: ChaCha20-Poly1305, what: encryption }
+  - { id: go-mlkem, languages: [go], pattern: '\bmlkem\.(?:GenerateKey|NewDecapsulationKey|NewEncapsulationKey)(768|1024)\(', algorithm: ML-KEM, parameter_group: 1, what: key encapsulation }
+  - { id: go-mldsa, languages: [go], pattern: '\bmldsa(44|65|87)\.(?:GenerateKey|Sign\w*|Verify)\(', algorithm: ML-DSA, parameter_group: 1, what: signature }
+  - { id: go-tls10, languages: [go], pattern: '\btls\.VersionTLS10\b', protocol: { name: TLS, version: "1.0" }, what: TLS version setting }
+  - { id: go-tls11, languages: [go], pattern: '\btls\.VersionTLS11\b', protocol: { name: TLS, version: "1.1" }, what: TLS version setting }

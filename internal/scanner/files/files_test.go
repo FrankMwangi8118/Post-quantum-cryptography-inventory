@@ -360,7 +360,7 @@ func TestUnreadableFilesAreErrorsButDontStopTheScan(t *testing.T) {
 	dir := t.TempDir()
 	pub := read(t, fixtures+"/id_ed25519.pub")
 	write(t, filepath.Join(dir, "z.pub"), pub)
-	for i := range maxErrors + 3 {
+	for i := range 13 { // ten are listed
 		p := filepath.Join(dir, fmt.Sprintf("locked%02d", i))
 		write(t, p, pub)
 		if err := os.Chmod(p, 0); err != nil {

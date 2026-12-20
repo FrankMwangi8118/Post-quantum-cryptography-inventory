@@ -51,16 +51,16 @@ const (
 // computed in Identify.
 var table = []row{
 	// RSA
-	{name: nameRSA, primitive: model.PrimitivePKE, quantum: vulnerable, oids: []string{"1.2.840.113549.1.1.1"}, aliases: []string{"rsaEncryption"}},
+	{name: nameRSA, primitive: model.PrimitivePKE, quantum: vulnerable, oids: []string{"1.2.840.113549.1.1.1"}, aliases: []string{"rsaEncryption", "RSASSA-PKCS1-v1_5"}},
 	{name: nameRSA, param: "OAEP", primitive: model.PrimitivePKE, quantum: vulnerable, oids: []string{"1.2.840.113549.1.1.7"}, aliases: []string{"RSA-OAEP", "RSAES-OAEP"}},
-	{name: nameRSA, digest: nameMD5, primitive: model.PrimitiveSignature, quantum: vulnerable, oids: []string{"1.2.840.113549.1.1.4"}, aliases: []string{"md5WithRSAEncryption", "MD5withRSA", "MD5-RSA"}},
+	{name: nameRSA, digest: nameMD5, primitive: model.PrimitiveSignature, quantum: vulnerable, oids: []string{"1.2.840.113549.1.1.4"}, aliases: []string{"md5WithRSAEncryption", "MD5withRSA", "MD5-RSA", "RSA-MD5"}},
 	// ssh-rsa as a signature algorithm means SHA-1. As a key type in a .pub
 	// file it doesn't, so file collectors must identify those keys as "RSA".
-	{name: nameRSA, digest: nameSHA1, primitive: model.PrimitiveSignature, quantum: vulnerable, oids: []string{"1.2.840.113549.1.1.5", "1.3.14.3.2.29"}, aliases: []string{"sha1WithRSAEncryption", "SHA1withRSA", "SHA1-RSA", "ssh-rsa"}},
+	{name: nameRSA, digest: nameSHA1, primitive: model.PrimitiveSignature, quantum: vulnerable, oids: []string{"1.2.840.113549.1.1.5", "1.3.14.3.2.29"}, aliases: []string{"sha1WithRSAEncryption", "SHA1withRSA", "SHA1-RSA", "RSA-SHA1", "ssh-rsa"}},
 	{name: nameRSA, digest: "SHA-224", primitive: model.PrimitiveSignature, quantum: vulnerable, oids: []string{"1.2.840.113549.1.1.14"}, aliases: []string{"sha224WithRSAEncryption", "SHA224withRSA"}},
-	{name: nameRSA, digest: "SHA-256", primitive: model.PrimitiveSignature, quantum: vulnerable, oids: []string{"1.2.840.113549.1.1.11"}, aliases: []string{"sha256WithRSAEncryption", "SHA256withRSA", "SHA256-RSA", "RS256", "rsa-sha2-256"}},
-	{name: nameRSA, digest: "SHA-384", primitive: model.PrimitiveSignature, quantum: vulnerable, oids: []string{"1.2.840.113549.1.1.12"}, aliases: []string{"sha384WithRSAEncryption", "SHA384withRSA", "SHA384-RSA", "RS384"}},
-	{name: nameRSA, digest: "SHA-512", primitive: model.PrimitiveSignature, quantum: vulnerable, oids: []string{"1.2.840.113549.1.1.13"}, aliases: []string{"sha512WithRSAEncryption", "SHA512withRSA", "SHA512-RSA", "RS512", "rsa-sha2-512"}},
+	{name: nameRSA, digest: "SHA-256", primitive: model.PrimitiveSignature, quantum: vulnerable, oids: []string{"1.2.840.113549.1.1.11"}, aliases: []string{"sha256WithRSAEncryption", "SHA256withRSA", "SHA256-RSA", "RSA-SHA256", "RS256", "rsa-sha2-256"}},
+	{name: nameRSA, digest: "SHA-384", primitive: model.PrimitiveSignature, quantum: vulnerable, oids: []string{"1.2.840.113549.1.1.12"}, aliases: []string{"sha384WithRSAEncryption", "SHA384withRSA", "SHA384-RSA", "RSA-SHA384", "RS384"}},
+	{name: nameRSA, digest: "SHA-512", primitive: model.PrimitiveSignature, quantum: vulnerable, oids: []string{"1.2.840.113549.1.1.13"}, aliases: []string{"sha512WithRSAEncryption", "SHA512withRSA", "SHA512-RSA", "RSA-SHA512", "RS512", "rsa-sha2-512"}},
 	{name: nameRSAPSS, primitive: model.PrimitiveSignature, quantum: vulnerable, oids: []string{"1.2.840.113549.1.1.10"}, aliases: []string{"RSA-PSS"}},
 	{name: nameRSAPSS, digest: "SHA-256", primitive: model.PrimitiveSignature, quantum: vulnerable, aliases: []string{"PS256", "SHA256-RSAPSS"}},
 	{name: nameRSAPSS, digest: "SHA-384", primitive: model.PrimitiveSignature, quantum: vulnerable, aliases: []string{"PS384", "SHA384-RSAPSS"}},
@@ -82,7 +82,7 @@ var table = []row{
 	{name: "ECDSA", digest: "SHA-256", primitive: model.PrimitiveSignature, quantum: vulnerable, oids: []string{"1.2.840.10045.4.3.2"}, aliases: []string{"ecdsa-with-SHA256", "SHA256withECDSA", "ECDSA-SHA256", "ES256"}},
 	{name: "ECDSA", digest: "SHA-384", primitive: model.PrimitiveSignature, quantum: vulnerable, oids: []string{"1.2.840.10045.4.3.3"}, aliases: []string{"ecdsa-with-SHA384", "SHA384withECDSA", "ECDSA-SHA384", "ES384"}},
 	{name: "ECDSA", digest: "SHA-512", primitive: model.PrimitiveSignature, quantum: vulnerable, oids: []string{"1.2.840.10045.4.3.4"}, aliases: []string{"ecdsa-with-SHA512", "SHA512withECDSA", "ECDSA-SHA512", "ES512"}},
-	{name: "ECDH", primitive: model.PrimitiveKeyAgree, quantum: vulnerable, oids: []string{"1.3.132.1.12"}, aliases: []string{"ECDHE", "id-ecDH"}},
+	{name: "ECDH", primitive: model.PrimitiveKeyAgree, quantum: vulnerable, oids: []string{"1.3.132.1.12"}, aliases: []string{"ECDHE", "id-ecDH", "XDH", "ECDiffieHellman"}},
 	{name: "EdDSA", primitive: model.PrimitiveSignature, quantum: vulnerable},
 	{name: "Ed25519", primitive: model.PrimitiveSignature, quantum: vulnerable, bits: 128, oids: []string{"1.3.101.112"}, aliases: []string{"ssh-ed25519"}},
 	{name: "Ed448", primitive: model.PrimitiveSignature, quantum: vulnerable, bits: 224, oids: []string{"1.3.101.113"}},
@@ -100,7 +100,7 @@ var table = []row{
 	{name: "AES-GCM", param: "256", primitive: model.PrimitiveAE, quantum: resistant, bits: 256, level: 5, oids: []string{"2.16.840.1.101.3.4.1.46"}, aliases: []string{"AES-256-GCM", "A256GCM"}},
 	{name: "ChaCha20", primitive: model.PrimitiveStreamCipher, quantum: resistant, bits: 256, level: 5},
 	{name: "ChaCha20-Poly1305", primitive: model.PrimitiveAE, quantum: resistant, bits: 256, level: 5, oids: []string{"1.2.840.113549.1.9.16.3.18"}},
-	{name: name3DES, primitive: model.PrimitiveBlockCipher, quantum: weakened, bits: 112, oids: []string{"1.2.840.113549.3.7"}, aliases: []string{"TripleDES", "DESede", "DES-EDE3", "DES-EDE3-CBC", "TDEA"}},
+	{name: name3DES, primitive: model.PrimitiveBlockCipher, quantum: weakened, bits: 112, oids: []string{"1.2.840.113549.3.7"}, aliases: []string{"TripleDES", "DESede", "DES-EDE3", "DES-EDE3-CBC", "DES3", "TDEA"}},
 	{name: nameDES, primitive: model.PrimitiveBlockCipher, quantum: weakened, bits: 56, oids: []string{"1.3.14.3.2.7"}, aliases: []string{"DES-CBC"}},
 	{name: nameRC4, primitive: model.PrimitiveStreamCipher, quantum: weakened, oids: []string{"1.2.840.113549.3.4"}, aliases: []string{"ARC4", "ARCFOUR"}},
 
@@ -118,6 +118,10 @@ var table = []row{
 	{name: "SHA3-256", primitive: model.PrimitiveHash, quantum: resistant, bits: 128, level: 2, oids: []string{"2.16.840.1.101.3.4.2.8"}},
 	{name: "SHA3-384", primitive: model.PrimitiveHash, quantum: resistant, bits: 192, level: 4, oids: []string{"2.16.840.1.101.3.4.2.9"}},
 	{name: "SHA3-512", primitive: model.PrimitiveHash, quantum: resistant, bits: 256, level: 5, oids: []string{"2.16.840.1.101.3.4.2.10"}},
+
+	{name: "BLAKE2b", primitive: model.PrimitiveHash, quantum: resistant, bits: 256, aliases: []string{"BLAKE2b512"}},
+	{name: "BLAKE2s", primitive: model.PrimitiveHash, quantum: resistant, bits: 128, aliases: []string{"BLAKE2s256"}},
+	{name: "BLAKE3", primitive: model.PrimitiveHash, quantum: resistant, bits: 128},
 
 	// HMAC doesn't rely on collision resistance, so MD5 and SHA-1 inside it are
 	// outdated rather than broken.

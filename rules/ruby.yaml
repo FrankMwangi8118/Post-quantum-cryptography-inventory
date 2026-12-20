@@ -1,0 +1,5 @@
+rules:
+  - { id: rb-rsa, languages: [ruby], pattern: '\bOpenSSL::PKey::RSA\.(?:new|generate)\(\s*(\d{3,5})', algorithm: RSA, parameter_group: 1, what: key generation }
+  - { id: rb-ec, languages: [ruby], pattern: '\bOpenSSL::PKey::EC\.(?:new|generate)\(\s*["''](\w+)["'']', algorithm: EC, parameter_group: 1, what: key generation }
+  - { id: rb-digest, languages: [ruby], pattern: '\bDigest::(MD5|SHA1|SHA256|SHA384|SHA512)\b', algorithm_group: 1, what: hash }
+  - { id: rb-cipher, languages: [ruby], pattern: '\bOpenSSL::Cipher\.new\(\s*["'']([\w-]+)["'']', algorithm_group: 1, what: encryption }

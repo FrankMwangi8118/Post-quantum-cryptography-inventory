@@ -6,9 +6,6 @@ package files
 
 import (
 	"context"
-	"errors"
-	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -23,14 +20,6 @@ import (
 // bundles are far smaller.
 const maxFileSize = 10 << 20
 
-// maxErrors keeps a folder full of unreadable files from flooding the output.
-const maxErrors = 10
-
-// skipDirs hold other people's code or version-control internals.
-var skipDirs = map[string]bool{
-	".git": true, ".hg": true, ".svn": true, "node_modules": true, "vendor": true,
-}
-
 // Scanner implements scanner.Scanner.
 type Scanner struct{}
 
@@ -40,126 +29,46 @@ func (Scanner) Name() string { return "files" }
 // Scan walks target, which may be a file or a folder. Files that can't be read
 // are reported as errors, and the rest are still scanned.
 func (Scanner) Scan(ctx context.Context, target model.Target) ([]model.Finding, error) {
-	root, err := filepath.EvalSymlinks(target.Value)
-	if err != nil {
-		return nil, err
+	c := collector{dirs: map[string]dirInfo{}, stores: map[storeKey]*model.Finding{}}
+	err := scanner.Walk(ctx, target.Value, maxFileSize, c.file)
+	for _, f := range c.stores {
+		c.findings = append(c.findings, *f)
 	}
-	w := walker{typed: target.Value, root: root, dirs: map[string]dirInfo{}, stores: map[storeKey]*model.Finding{}}
-
-	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			return ctxErr
-		}
-		if err != nil {
-			w.fail(err)
-			if d != nil && d.IsDir() {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		if d.IsDir() {
-			if p != root && skipDirs[d.Name()] {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		w.file(p, d)
-		return nil
-	})
-	if w.failed > maxErrors {
-		w.errs = append(w.errs, fmt.Errorf("and %d more files that couldn't be read", w.failed-maxErrors))
-	}
-	for _, f := range w.stores {
-		w.findings = append(w.findings, *f)
-	}
-	return w.findings, errors.Join(append(w.errs, err)...)
+	return c.findings, err
 }
 
-type walker struct {
-	typed, root string // the target as the user wrote it, and resolved
-	dirs        map[string]dirInfo
-	stores      map[storeKey]*model.Finding
-	findings    []model.Finding
-	errs        []error
-	failed      int
+type collector struct {
+	dirs     map[string]dirInfo
+	stores   map[storeKey]*model.Finding
+	findings []model.Finding
 }
 
-func (w *walker) fail(err error) {
-	w.failed++
-	if w.failed <= maxErrors {
-		w.errs = append(w.errs, err)
-	}
-}
-
-func (w *walker) file(p string, d fs.DirEntry) {
-	if d.Type()&fs.ModeSymlink != 0 {
-		dest, err := filepath.EvalSymlinks(p)
-		if err != nil {
-			return // a dangling link has nothing to scan
-		}
-		// A link that stays inside the target will be reached by itself.
-		if rel, err := filepath.Rel(w.root, dest); err == nil && filepath.IsLocal(rel) {
-			return
-		}
-	}
-	info, err := os.Stat(p)
+func (c *collector) file(file scanner.File) error {
+	data, err := file.Read()
 	if err != nil {
-		w.fail(err)
-		return
+		return err
 	}
-	// Opening a pipe or device could block for ever.
-	if !info.Mode().IsRegular() || info.Size() == 0 || info.Size() > maxFileSize {
-		return
-	}
-	data, err := readFile(p)
-	if err != nil {
-		w.fail(err)
-		return
-	}
-
-	found := parse(data, filepath.Base(p))
+	found := parse(data, filepath.Base(file.Path))
 	if len(found) == 0 {
-		return
+		return nil
 	}
-
-	rel, err := filepath.Rel(w.root, p)
-	if err != nil {
-		w.fail(err)
-		return
-	}
-	asset := filepath.ToSlash(filepath.Join(w.typed, rel))
-	// Folders above an absolute target say nothing about what's in it.
-	testPath := asset
-	if filepath.IsAbs(w.typed) {
-		testPath = filepath.ToSlash(rel)
-	}
-
-	store := trustStore(asset, found)
+	store := trustStore(file.Asset, found)
 	for _, f := range found {
 		f.Source = model.SourceFiles
-		f.Location.Asset = asset
-		f.TestContext = scanner.IsTestPath(testPath)
+		f.Location.Asset = file.Asset
+		f.TestContext = file.Test
 		if f.PrivateKey != nil {
-			dir := w.dir(filepath.Dir(p))
+			dir := c.dir(filepath.Dir(file.Path))
 			f.PrivateKey.InRepository = dir.inRepository
-			f.PrivateKey.WorldReadable = dir.worldReachable && worldReadable(info.Mode())
+			f.PrivateKey.WorldReadable = dir.worldReachable && worldReadable(file.Info.Mode())
 		}
 		if store != "" && f.Certificate != nil && f.Certificate.CA {
-			w.addToStore(store, f)
+			c.addToStore(store, f)
 			continue
 		}
-		w.findings = append(w.findings, f)
+		c.findings = append(c.findings, f)
 	}
-}
-
-func readFile(p string) (data []byte, err error) {
-	f, err := os.Open(p) // #nosec G304 G122 -- the user asked for this folder to be scanned
-	if err != nil {
-		return nil, err
-	}
-	defer func() { err = errors.Join(err, f.Close()) }()
-	// The limit holds even if the file grew after it was checked.
-	return io.ReadAll(io.LimitReader(f, maxFileSize))
+	return nil
 }
 
 // dirInfo is what a folder says about the files in it.
@@ -168,16 +77,16 @@ type dirInfo struct {
 	worldReachable bool // everyone may pass through it and all its parents
 }
 
-func (w *walker) dir(dir string) dirInfo {
+func (c *collector) dir(dir string) dirInfo {
 	if abs, err := filepath.Abs(dir); err == nil {
 		dir = abs
 	}
-	if info, ok := w.dirs[dir]; ok {
+	if info, ok := c.dirs[dir]; ok {
 		return info
 	}
 	info := dirInfo{worldReachable: true}
 	if parent := filepath.Dir(dir); parent != dir {
-		info = w.dir(parent)
+		info = c.dir(parent)
 	}
 	if _, err := os.Lstat(filepath.Join(dir, ".git")); err == nil {
 		info.inRepository = true
@@ -185,7 +94,7 @@ func (w *walker) dir(dir string) dirInfo {
 	if st, err := os.Stat(dir); err != nil || st.Mode().Perm()&0o001 == 0 {
 		info.worldReachable = false
 	}
-	w.dirs[dir] = info
+	c.dirs[dir] = info
 	return info
 }
 
@@ -198,19 +107,19 @@ func worldReadable(mode fs.FileMode) bool {
 type storeKey struct{ store, algorithm string }
 
 // addToStore counts a root certificate instead of listing it.
-func (w *walker) addToStore(store string, f model.Finding) {
+func (c *collector) addToStore(store string, f model.Finding) {
 	if f.AssetType != model.AssetCertificate {
 		return // the signature on a root or intermediate in the store
 	}
 	k := storeKey{store, f.Algorithm.String()}
-	group := w.stores[k]
+	group := c.stores[k]
 	if group == nil {
 		group = &model.Finding{
 			Source: model.SourceFiles, AssetType: model.AssetCertificate, Usage: f.Usage,
 			Algorithm: f.Algorithm, Location: model.Location{Asset: store},
 			Detail: "trusted root certificates", TestContext: f.TestContext,
 		}
-		w.stores[k] = group
+		c.stores[k] = group
 	}
 	group.PublicRoots++
 }

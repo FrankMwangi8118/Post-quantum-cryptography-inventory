@@ -1,0 +1,2 @@
+steps:
+  - run: openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 # want: openssl-genpkey=RSA-3072

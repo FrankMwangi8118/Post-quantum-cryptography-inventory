@@ -1,0 +1,25 @@
+# node:crypto, Web Crypto and CryptoJS
+rules:
+  - id: node-keypair
+    languages: [javascript, typescript]
+    pattern: '\bgenerateKeyPair(?:Sync)?\(\s*["'']([\w-]+)["'']'
+    algorithm_group: 1
+    key_size_from: 'modulusLength\s*:\s*(\d{3,5})'
+    curve_from: 'namedCurve\s*:\s*["'']([\w-]+)["'']'
+    what: key generation
+  - { id: node-ecdh, languages: [javascript, typescript], pattern: '\bcreateECDH\(\s*["'']([\w-]+)', algorithm: ECDH, parameter_group: 1, what: key agreement }
+  - { id: node-dh, languages: [javascript, typescript], pattern: '\bcreateDiffieHellman(?:Group)?\(\s*(\d{3,5})?', algorithm: DH, parameter_group: 1, what: key agreement }
+  - { id: node-sign, languages: [javascript, typescript], pattern: '\bcreate(?:Sign|Verify)\(\s*["''](?:RSA-)?([\w-]+)', algorithm: RSA, digest_group: 1, usage: signature, what: signature with an RSA or EC key }
+  - { id: node-hash, languages: [javascript, typescript], pattern: '\bcreateHash\(\s*["'']([\w-]+)', algorithm_group: 1, what: hash }
+  - { id: node-hmac, languages: [javascript, typescript], pattern: '\bcreateHmac\(\s*["'']([\w-]+)', algorithm: HMAC, digest_group: 1, what: message authentication }
+  - { id: node-cipher, languages: [javascript, typescript], pattern: '\bcreate(?:Cipher|Decipher)(?:iv)?\(\s*["'']([\w-]+)', algorithm_group: 1, what: encryption }
+  - id: webcrypto
+    languages: [javascript, typescript]
+    pattern: '\bname\s*:\s*["''](RSASSA-PKCS1-v1_5|RSA-OAEP|RSA-PSS|ECDSA|ECDH|Ed25519|X25519|AES-GCM|AES-CBC|AES-CTR)["'']'
+    algorithm_group: 1
+    key_size_from: '(?:modulusLength|length)\s*:\s*(\d{3,5})'
+    curve_from: 'namedCurve\s*:\s*["'']([\w-]+)["'']'
+    what: Web Crypto call
+  - { id: cryptojs, languages: [javascript, typescript], pattern: '\bCryptoJS\.(MD5|SHA1|SHA256|SHA512|AES|DES|TripleDES|RC4)\b', algorithm_group: 1, what: CryptoJS call }
+  - { id: node-tls10, languages: [javascript, typescript], pattern: '["'']TLSv1(?:_method)?["'']', protocol: { name: TLS, version: "1.0" }, what: TLS version setting }
+  - { id: node-tls11, languages: [javascript, typescript], pattern: '["'']TLSv1(?:\.1|_1_method)["'']', protocol: { name: TLS, version: "1.1" }, what: TLS version setting }

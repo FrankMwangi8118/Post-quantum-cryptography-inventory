@@ -76,6 +76,9 @@ func (c *Context) score(f model.Finding, sys system, now time.Time) model.Findin
 	case f.Quantum == model.QuantumUnknown:
 		f.Risk = model.RiskLow
 		reasons = append(reasons, "algorithm unknown, ask the owner")
+	case f.Library != nil && f.Library.NeedsUpgrade != "":
+		f.Risk = model.RiskLow
+		reasons = append(reasons, "too old for ML-KEM")
 	default:
 		f.Risk = model.RiskInfo
 	}

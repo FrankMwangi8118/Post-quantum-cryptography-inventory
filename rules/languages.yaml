@@ -1,0 +1,21 @@
+# Which files are written in which language. "comments" lists what a comment
+# line starts with; matches inside comments are ignored.
+languages:
+  go:         { extensions: [.go], comments: ["//", "/*"] }
+  java:       { extensions: [.java], comments: ["//", "/*", "* "] }
+  kotlin:     { extensions: [.kt, .kts], comments: ["//", "/*", "* "] }
+  python:     { extensions: [.py, .pyw], comments: ["#"] }
+  javascript: { extensions: [.js, .mjs, .cjs, .jsx], comments: ["//", "/*", "* "] }
+  typescript: { extensions: [.ts, .mts, .cts, .tsx], comments: ["//", "/*", "* "] }
+  csharp:     { extensions: [.cs], comments: ["//", "/*", "* "] }
+  c:          { extensions: [.c, .h], comments: ["//", "/*", "* "] }
+  cpp:        { extensions: [.cc, .cpp, .cxx, .hh, .hpp, .hxx], comments: ["//", "/*", "* "] }
+  php:        { extensions: [.php], comments: ["//", "#", "/*", "* "] }
+  ruby:       { extensions: [.rb, .rake], names: [Rakefile], comments: ["#"] }
+  sql:        { extensions: [.sql], comments: ["--", "/*"] }
+  shell:      { extensions: [.sh, .bash, .zsh], names: [Dockerfile, Containerfile, Makefile], comments: ["#"] }
+  yaml:       { extensions: [.yaml, .yml], comments: ["#"] }
+  config:
+    extensions: [.conf, .cnf, .cfg, .ini, .properties, .env, .toml, .vhost]
+    names: [.env, .htaccess, sshd_config, ssh_config, haproxy.cfg]
+    comments: ["#", ";"]

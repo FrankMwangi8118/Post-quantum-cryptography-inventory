@@ -129,6 +129,15 @@ func splitName(ref Ref) (Ref, bool) {
 		}
 	}
 
+	// Other AES modes, such as "aes-256-ctr" or "AES-128-CCM": the size is
+	// what matters.
+	for _, size := range []int{128, 192, 256} {
+		if strings.HasPrefix(n, "aes"+strconv.Itoa(size)) {
+			ref.Name, ref.Size = nameAES, size
+			return ref, true
+		}
+	}
+
 	base := strings.TrimRight(n, "0123456789")
 	size, err := strconv.Atoi(n[len(base):])
 	if r := idx.byName[base]; err == nil && r != nil && size >= 512 {
@@ -205,7 +214,7 @@ func defaultUsage(p model.Primitive) model.Usage {
 }
 
 func quantumStatus(f model.Finding) model.Quantum {
-	if f.Protocol != nil {
+	if f.Protocol != nil || f.Library != nil {
 		return model.QuantumNotApplicable
 	}
 	a := f.Algorithm

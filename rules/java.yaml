@@ -1,0 +1,17 @@
+rules:
+  - id: java-keypair
+    languages: [java, kotlin]
+    pattern: '\bKeyPairGenerator\.getInstance\(\s*"([^"]+)"'
+    algorithm_group: 1
+    key_size_from: '\.initialize\(\s*(\d{3,5})'
+    curve_from: 'ECGenParameterSpec\(\s*"([^"]+)"'
+    what: key generation
+  - { id: java-signature, languages: [java, kotlin], pattern: '\bSignature\.getInstance\(\s*"([^"]+)"', algorithm_group: 1, usage: signature, what: signature }
+  - { id: java-cipher, languages: [java, kotlin], pattern: '\bCipher\.getInstance\(\s*"([^"]+)"', algorithm_group: 1, usage: encryption, what: encryption }
+  - { id: java-agreement, languages: [java, kotlin], pattern: '\b(?:KeyAgreement|KEM)\.getInstance\(\s*"([^"]+)"', algorithm_group: 1, usage: key-exchange, what: key agreement }
+  - { id: java-secretkey, languages: [java, kotlin], pattern: '\bKeyGenerator\.getInstance\(\s*"([^"]+)"', algorithm_group: 1, key_size_from: '\.init\(\s*(\d{2,3})', what: key generation }
+  - { id: java-hash, languages: [java, kotlin], pattern: '\bMessageDigest\.getInstance\(\s*"([^"]+)"', algorithm_group: 1, what: hash }
+  - { id: java-mac, languages: [java, kotlin], pattern: '\bMac\.getInstance\(\s*"([^"]+)"', algorithm_group: 1, what: message authentication }
+  - { id: java-digestutils, languages: [java, kotlin], pattern: '\bDigestUtils\.(md5|sha1|sha256|sha384|sha512)(?:Hex)?\(', algorithm_group: 1, what: hash }
+  - { id: java-tls10, languages: [java, kotlin], pattern: '"TLSv1(?:\.0)?"', protocol: { name: TLS, version: "1.0" }, what: TLS version setting }
+  - { id: java-tls11, languages: [java, kotlin], pattern: '"TLSv1\.1"', protocol: { name: TLS, version: "1.1" }, what: TLS version setting }
